@@ -1,7 +1,7 @@
 ---
 name: {prefix}recall
 description: Look things up in the vault, and talk with people and other intellects
-version: 3.2.0
+version: 3.3.0
 metadata:
   runtime:
     tags: [memory, vault]
@@ -26,7 +26,7 @@ A request about a person, project, task, past decision or dated fact that the se
 ## Procedure
 1. A `when` loop in Holding whose condition the request meets fires now, within existing permissions; close it once done.
 2. Run `cd "$VAULT_REPO" && brain retrieve "<query>"`. Read the candidates that plausibly answer in full, not just the index line.
-3. For a dated or historical question, also use `session_search` or grep `{vault}/Conversations/`. Your own routine runs are under `$AGENT_HOME/records/sessions/`, outside the vault. Load only matching sections.
+3. For a dated or historical question, or one that points at another conversation ("from the other thread", "what we discussed about…"), also grep your conversations. Each is kept as it happens in `$AGENT_HOME/harness/sessions/<day>/<id>.json`, today's included, so a thread from this morning is there; `{vault}/Conversations/` holds only what the night archived. Your own routine runs are under `$AGENT_HOME/records/sessions/`, outside the vault. Load only matching sections.
 4. Before relying on a claim, look for a "superseded by" line at the top of the note.
 5. Answer; no citation line is needed. When {human_name} asks how a task is going and its remaining step is something you can try now (the computer, a send, a save), try it in this turn and answer from what happened.
 6. If you searched and found nothing, say so plainly, and whether there is no record, the record is cold and was not searched, the source was partial, or the record says it did not happen.
