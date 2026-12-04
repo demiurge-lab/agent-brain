@@ -545,8 +545,14 @@ def cmd_matters(args):
             print("--date YYYY-MM-DD is required with --soon", file=sys.stderr)
             sys.exit(2)
         try:
+            until = date.fromisoformat(args.until) if args.until else None
+        except ValueError:
+            print("--until takes YYYY-MM-DD", file=sys.stderr)
+            sys.exit(2)
+        try:
             with vault_lock(args.config):
-                source = matters.soon(args.config, args.soon, when, args.what or "", today, open_=args.open is not None)
+                source = matters.soon(args.config, args.soon, when, args.what or "", today, open_=args.open is not None,
+                                      until=until)
         except ValueError as error:
             print(error, file=sys.stderr)
             sys.exit(1)
@@ -2299,6 +2305,7 @@ def main(argv=None):
     s.add_argument("--tasks", metavar="IDS", default="", help="comma-separated open task IDs to split off")
     s.add_argument("--items", metavar="IDS", default="", help="comma-separated open loop or Needs you IDs to split off")
     s.add_argument("--date", metavar="YYYY-MM-DD"); s.add_argument("--what", metavar="TEXT")
+    s.add_argument("--until", metavar="YYYY-MM-DD", help="with --soon: the last day the matter runs, e.g. a trip's flight home")
     s.add_argument("--open", nargs="?", const="", metavar="NAME",
                    help="open a matter now; with --soon, omit NAME to open one for a significant event that has none")
     s.add_argument("--json", action="store_true")
