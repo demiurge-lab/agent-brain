@@ -1,6 +1,7 @@
 """A matter is something going on in the owner's life, kept as a hub marked `matter: true`. Its `## Now` section
 keeps where it stands (`**Now:** <text> · <date>`), the next dated thing and the latest thing that happened
-(`**Soon:**` and `**Last:**`, each `<date> · <text>`), and an `**Aside:**` when the owner set it aside. See
+(`**Soon:**` and `**Last:**`, each `<date> · <text>`), the last day it runs (`**Until:** <date>`) when it has an end,
+and an `**Aside:**` when the owner set it aside. See
 docs/matters.md in the demiurge repo."""
 import json
 import re
@@ -14,23 +15,31 @@ FRESH = timedelta(days=7)
 AHEAD = timedelta(days=21)    # a Soon this close makes it soon
 RECOGNISED = timedelta(days=60)
 FAREWELL = timedelta(days=2)
+RETIRING = timedelta(days=1)  # how long a matter that ended stays on the desk, at its edge, before it fades
 FAREWELL_TEXT = "I’m putting this matter away on {}. Say “keep it” to keep it here."
 
-LINE = re.compile(r"^[ \t]*-[ \t]+\*\*(Now|Soon|Last|Aside):\*\*[ \t]*(.+?)[ \t]*$", re.M | re.I)
+LINE = re.compile(r"^[ \t]*-[ \t]+\*\*(Now|Soon|Until|Last|Aside):\*\*[ \t]*(.+?)[ \t]*$", re.M | re.I)
 DATE = r"(\d{4}-\d{2}-\d{2})"
 
 
 def _dated(field: str, value: str) -> dict | None:
+    if field == "until":
+        match = re.fullmatch(DATE, value)
+        return {"date": match[1]} if match and _valid(match[1]) else None
     match = (re.fullmatch(r"(.+?)[ \t]*·[ \t]*" + DATE, value) if field == "now" else
              re.fullmatch(DATE + r"[ \t]*·[ \t]*(.+)", value))
     if not match:
         return None
     text, when = (match[1], match[2]) if field == "now" else (match[2], match[1])
+    return {"text": text.strip(), "date": when} if _valid(when) else None
+
+
+def _valid(when: str) -> bool:
     try:
         date.fromisoformat(when)
     except ValueError:
-        return None
-    return {"text": text.strip(), "date": when}
+        return False
+    return True
 
 
 def state(body: str, today: date) -> dict:
@@ -52,21 +61,32 @@ def state(body: str, today: date) -> dict:
 def phase(kept: dict, today: date, open_work: bool, *, data: dict | None = None) -> str:
     """current: work moving on it or waiting on the owner, or something happened lately (a past Soon counts as having
     happened);
+    retiring: it ended, its Until passed or the owner set it aside, and nothing is open; it stays RETIRING past the
+    end, or past the last thing said about it since, so the owner sees it go;
     soon: a Soon within AHEAD; else fading, which the app does not show."""
     recent = [kept[key]["date"] for key in ("now", "last", "soon") if kept[key]]
-    if kept.get("aside") and not open_work and all(when <= kept["aside"]["date"] for when in recent):
-        return "fading"
     data = data or {}
     if data.get("merged_into"):
         return "fading"
+    if kept.get("aside") and not open_work and all(when <= kept["aside"]["date"] for when in recent):
+        return _retiring(kept["aside"]["date"], today)
     farewell = data.get("farewell")
     if farewell and _latest_touch(kept) <= str(farewell) and today < date.fromisoformat(str(farewell)) + FAREWELL:
         return "current"
-    if data.get("kept") or open_work or any(today - FRESH <= date.fromisoformat(when) <= today for when in recent):
+    if data.get("kept") or open_work:
+        return "current"
+    if (until := kept.get("until")) and until["date"] < today.isoformat() and not (
+            kept["soon"] and kept["soon"]["date"] > until["date"]):
+        return _retiring(max([until["date"], *recent]), today)
+    if any(today - FRESH <= date.fromisoformat(when) <= today for when in recent):
         return "current"
     if kept["soon"] and today < date.fromisoformat(kept["soon"]["date"]) <= today + AHEAD:
         return "soon"
     return "fading"
+
+
+def _retiring(ended: str, today: date) -> str:
+    return "retiring" if today <= date.fromisoformat(ended) + RETIRING else "fading"
 
 
 def moving(task, today: date, worked: dict[str, str]) -> bool:
@@ -217,7 +237,7 @@ def _within(vault, name: str) -> str | None:
 
 
 def write(config, source: str, today: date, *, now: str | None = None, last: str | None = None,
-          soon: tuple[str, str] | None = None, aside: str | None = None, drop: tuple[str, ...] = (),
+          soon: tuple[str, str] | None = None, until: str | None = None, aside: str | None = None, drop: tuple[str, ...] = (),
           fields: dict | None = None):
     """Rewrite the hub's `## Now` lines that are given, keeping the others but those in `drop`; the section goes after
     the title when the hub has none. The caller holds the vault lock."""
@@ -229,12 +249,12 @@ def write(config, source: str, today: date, *, now: str | None = None, last: str
     span = fm.section(body, "Now")
     lines = {key: f"- **{key.title()}:** {value}" for key, value in (
         ("now", now and f"{_flat(now)} · {today.isoformat()}"), ("soon", soon and f"{soon[0]} · {_flat(soon[1])}"),
-        ("last", last and f"{today.isoformat()} · {_flat(last)}"), ("aside", aside and f"{today.isoformat()} · {_flat(aside)}"))
+        ("until", until), ("last", last and f"{today.isoformat()} · {_flat(last)}"), ("aside", aside and f"{today.isoformat()} · {_flat(aside)}"))
         if value}
     for kept in LINE.finditer(body[span[0]:span[1]]) if span else []:
         if kept[1].lower() not in drop:
             lines.setdefault(kept[1].lower(), kept[0].strip())
-    section = "\n" + "\n".join(lines[key] for key in ("now", "soon", "last", "aside") if key in lines) + "\n"
+    section = "\n" + "\n".join(lines[key] for key in ("now", "soon", "until", "last", "aside") if key in lines) + "\n"
     if span:
         rest = body[span[1]:]
         body = body[:span[0]] + section + ("\n" + rest if rest else "")
@@ -279,7 +299,7 @@ def farewells(vault, today: date, report: list[str]) -> set[str]:
             continue
         if (not data.get("owner_made") or data.get("kept") or data.get("merged_into") or source in worked
                 or not latest or latest > (today - FRESH).isoformat()
-                or (held.get("aside") and latest <= held["aside"]["date"])
+                or (held.get("aside") and latest <= held["aside"]["date"]) or held.get("until")
                 or phase(held, tomorrow, False) != "fading"):
             continue
         try:
@@ -348,8 +368,8 @@ def open_(config, name: str, today: date, what: str | None = None) -> tuple[str,
         data, body = fm.read(path)
         if "matter_id" not in data:
             fm.write(path, {**data, "matter_id": "m-" + secrets.token_hex(4)}, body)
-        if phase(state(body, today), today, False, data=data) == "fading":
-            write(config, source, today, now=what, last="brought back by the owner", drop=("aside",))
+        if phase(state(body, today), today, False, data=data) in ("retiring", "fading"):
+            write(config, source, today, now=what, last="brought back by the owner", drop=("aside", "until"))
             return source, "revived"
         return source, "kept"
     if source := _unmarked_hub_titled(vault, name):
@@ -474,7 +494,8 @@ def _file_earlier(config, source: str, today: date, seen: dict | None = None) ->
 def record(config, vault, today: date, about: list[dict], headline: str, *, session: str = "",
            item_ids: list[str] | tuple[str, ...] = ()) -> str | None:
     """Apply a conversation record's `about` to the owner's matters: each named matter gets its Now (when the record
-    gave one), its Soon (when it named a date sooner than the one kept) and a Last of what happened; a matter the owner
+    gave one), its Soon (when it named a date sooner than the one kept), its Until (when it named the last day) and a
+    Last of what happened; a matter the owner
     set aside trades its Now and Soon for an Aside, so it fades until it comes up again. A new name holding a
     matter's whole title is that matter; any other new name becomes a matter on its second sighting within SIGHTED, or
     on its first when it names a date, marking the hub of that title when there is one; until then it is only
@@ -490,6 +511,7 @@ def record(config, vault, today: date, about: list[dict], headline: str, *, sess
         if not name:
             continue
         soon = _dated("soon", " ".join((entry.get("soon") or "").split()))
+        until = _dated("until", (entry.get("until") or "").strip())
         source = find(vault, given) or find(vault, name) or _within(vault, name)
         if entry.get("aside"):
             if source:
@@ -501,7 +523,7 @@ def record(config, vault, today: date, about: list[dict], headline: str, *, sess
             previous = seen.get(key, [])
             dates = previous["dates"] if isinstance(previous, dict) else previous
             recent = any(day >= cutoff for day in dates)
-            if not (soon or recent):
+            if not (soon or until or recent):
                 sighted.add(key)
                 continue
             try:
@@ -520,7 +542,7 @@ def record(config, vault, today: date, about: list[dict], headline: str, *, sess
         if soon and kept and today.isoformat() <= kept["date"] < soon["date"]:
             soon = None   # the sooner thing stays next
         write(config, source, today, now=_now_unless_report(config, entry.get("now")), last=filed or headline,
-              soon=(soon["date"], soon["text"]) if soon else None, drop=("aside",))
+              soon=(soon["date"], soon["text"]) if soon else None, until=until and until["date"], drop=("aside",))
         first = first or source
     loose_tasks = _conversation_tasks(config, session)
     if first:
@@ -571,8 +593,9 @@ def task_moved(config, task, today: date, what: str) -> None:
 OPENS_A_DAY = 2   # matters the evening may open from the calendar, so a busy week never floods the owner's list
 
 
-def soon(config, name: str, when: date, what: str, today: date, *, open_: bool = False) -> str:
-    """Set a matter's Soon from a calendar event, keeping a sooner one still ahead; with `open_`, a significant event
+def soon(config, name: str, when: date, what: str, today: date, *, open_: bool = False, until: date | None = None) -> str:
+    """Set a matter's Soon from a calendar event, keeping a sooner one still ahead, and its Until when the event says
+    the last day the matter runs (a trip's flight home, the end of a stay); with `open_`, a significant event
     with no matter opens one (marked `opened:` with the day, at most OPENS_A_DAY a day). Returns the matter's path. The
     caller holds the vault lock."""
     from .vault import Vault
@@ -581,6 +604,8 @@ def soon(config, name: str, when: date, what: str, today: date, *, open_: bool =
     what = _flat(what)
     if not what:
         raise ValueError("--what must say what happens")
+    if until and until < when:
+        raise ValueError("--until must not be before --date")
     vault = Vault(config.vault_path)
     source = find(vault, name)
     filed = None
@@ -597,8 +622,9 @@ def soon(config, name: str, when: date, what: str, today: date, *, open_: bool =
         filed = _file_earlier(config, source, today)
     path = config.vault_path / source
     kept = state(fm.read(path)[1], today)["soon"]
-    if not (kept and today.isoformat() <= kept["date"] < when.isoformat()):
-        write(config, source, today, last=filed, soon=(when.isoformat(), what))
+    sooner = kept and today.isoformat() <= kept["date"] < when.isoformat()
+    write(config, source, today, last=filed, soon=None if sooner else (when.isoformat(), what),
+          until=until and until.isoformat())
     return source
 
 

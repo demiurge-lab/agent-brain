@@ -36,10 +36,11 @@ RECORD_SCHEMA = {
                            "words": {"type": "string", "maxLength": 160}, "kind": {"enum": ["rule", "correction"]}}}},
         "noted": {"type": ["array", "null"], "maxItems": 5, "items": {"type": "string", "maxLength": 240}},
         "about": {"type": ["array", "null"], "maxItems": 2, "items": {
-            "type": "object", "required": ["name", "now", "soon", "aside"], "additionalProperties": False,
+            "type": "object", "required": ["name", "now", "soon", "until", "aside"], "additionalProperties": False,
             "properties": {"name": {"type": "string", "maxLength": 60}, "aside": {"type": "boolean"},
                            "now": {"type": ["string", "null"], "maxLength": 140},
-                           "soon": {"type": ["string", "null"], "maxLength": 140}}}},
+                           "soon": {"type": ["string", "null"], "maxLength": 140},
+                           "until": {"type": ["string", "null"], "maxLength": 10}}}},
         "access": {"type": "array", "maxItems": 5, "items": {
             "type": "object", "required": ["subject", "asked", "outcome", "rule"], "additionalProperties": False,
             "properties": {"subject": {"type": "string"}, "asked": {"type": "string", "maxLength": 120},
@@ -114,7 +115,9 @@ CONVERSATION = (
     "when the conversation did not change that. `aside` is true only when your owner set the matter aside, dropped it "
     "or it is over. Never who messaged, asked or acknowledged whom, or what you or "
     "another intellect reported, checked or will nudge. `soon` is the next date in it that anyone named, as "
-    "`YYYY-MM-DD · what happens` (\"2026-12-03 · Theo lands\"), always when one was named, even if it is also a noted line; null only when no date came up. Work on a "
+    "`YYYY-MM-DD · what happens` (\"2026-12-03 · Theo lands\"), always when one was named, even if it is also a noted line; null only when no date came up. `until` is the last "
+    "day the matter runs, `YYYY-MM-DD`, when the conversation named its end (a trip's day home, the day of the dinner "
+    "it was for); null when it has no end or none was named. Work on a "
     "task counts for the matter it serves (the paper a draft is for, not the draft). Not a responsibility, a task "
     "itself or your own machinery; empty for small talk, a test or a question "
     "answered in passing.\n"
