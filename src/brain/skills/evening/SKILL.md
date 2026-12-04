@@ -67,7 +67,7 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
 7. `brain commit -m "evening(<date>)" --push` if anything changed. The run's account gives the counts by kind.
 
 ## Boundaries
-Only task state fields, Needs you and, from the calendar, matters' Soon through `brain matters`. No other hub writes, profiles, CURRENT threads or memory structure.
+Only task state fields, Needs you and, from the calendar, matters' Soon and Until through `brain matters`. No other hub writes, profiles, CURRENT threads or memory structure.
 <!-- personal -->
 No messages: what is decided here shows in the briefing and the app.
 <!-- /personal -->
