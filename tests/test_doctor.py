@@ -85,6 +85,22 @@ def test_the_command_prints_the_json_or_nothing(tmp_path, monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out)["trigger"] == "upgrade"
 
 
+def test_a_turn_error_the_doctor_left_stays_and_reaches_the_operator_the_next_night(tmp_path, monkeypatch):
+    root = make_vault(tmp_path / "memory")
+    config = Config.load(root)
+    doctor.record_error(config, "brain goals new Reading", "G-3: hand-edited goal block")
+    turn_errors = lambda: [item["key"] for item in health.report(config)["issues"] if item["class"] == "turn-error"]
+    key, = turn_errors()
+    assert key in [item["key"] for item in json.loads(doctor.check(config, "turn-error", now=at(19, 15)))["issues"]]
+    doctor.log(config, key, "left", "no supported repair")
+    assert turn_errors() == [key]
+    out = json.loads(doctor.check(config, now=at(20)))
+    assert key not in [item["key"] for item in out["issues"]]
+    assert [item["repeat"] for item in out["report"] if item["key"] == key] == [True]
+    doctor.log(config, key, "human", "reported")
+    assert turn_errors() == []
+
+
 def test_log_appends_one_line_per_issue_to_doctor_md(tmp_path, monkeypatch, capsys):
     config, _ = setup(tmp_path, monkeypatch)
     cli.main(["doctor", "log", "stage-stale:sleep1", "fixed", "--vault", str(config.vault_path), "--note", "re-ran\n the stage"])

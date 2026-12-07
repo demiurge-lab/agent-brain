@@ -62,7 +62,8 @@ def _clear_error(config: Config, key: str) -> None:
 
 
 def log(config: Config, key: str, outcome: str, note: str) -> str:
-    if key.startswith("turn-error:"):
+    # A turn error the doctor could not fix stays in the queue until an operator has been told.
+    if key.startswith("turn-error:") and (outcome == "fixed" or _load(config).get("keys", {}).get(key, {}).get("reported")):
         _clear_error(config, key)
     path = config.vault_path / config.runtime_dir / "Doctor.md"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,7 +111,8 @@ def check(config: Config, trigger: str = "night", now: datetime | None = None) -
 
     for_doctor = [item for item in found if item["kind"] != "human"]
     repeat = {item["key"] for item in for_doctor
-              if item["key"] in blamed or len(set(keys[item["key"]]["handed"]) - {today}) >= REPEAT_NIGHTS}
+              if item["key"] in blamed or len(set(keys[item["key"]]["handed"]) - {today})
+              >= (1 if item["class"] == "turn-error" else REPEAT_NIGHTS)}
     handable = [item for item in for_doctor if item["key"] not in repeat]
     if trigger != "night":
         handable = _day_gate(state, handable, now)
