@@ -107,6 +107,8 @@ CONVERSATION = (
     "something with a person in their life. A matter will end, has a state that moves, and is named the way your owner "
     "would name it if asked what is going on in their life: the larger thing the conversation serves, not the step it "
     "was about (\"First Baldur's Gate playthrough\", not the character build; the project, not one service in it). "
+    "A matter is named only when this conversation was about it, never because it shares a place, a person or a "
+    "word with what was talked about (a talk about where to live is not the trip to that city). "
     "Each `name` is the exact title of a matter listed below, the exact title of a listed note that is itself a "
     "matter, or a short new name for one (\"Lisbon trip\"); `now` is where the whole matter stands for "
     "your owner after this conversation, in one short line they would say themselves, never naming them: its listed now carried forward with "
@@ -145,7 +147,7 @@ def held(config: Config) -> str:
                 ("Open loops; close these when finished, do not add them again:", open_loops),
                 ("Open tasks; each carries its own follow-up, so add no loop for their work or their reports:", open_tasks),
                 ("Matters in your owner's life; name these exactly in about:", shown),
-                ("Matters that went quiet lately; if one comes up again, name it exactly in about:",
+                ("Matters that went quiet lately; if the conversation picks one up again, name it exactly in about with its now:",
                  matters.held(config, config.today(), quiet=True)),
                 ("Notes you keep that are not matters; most are topics, which are not. Name one exactly in about only "
                  "when it is itself something going on that will end:",
