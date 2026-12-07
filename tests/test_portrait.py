@@ -127,7 +127,8 @@ def test_an_organisation_has_a_portrait_in_its_context_with_the_team_rule(vault)
     assert text.index("# Current") < text.index("Ship the EDC") < text.index("## Upcoming")
 
 
-def test_an_organisation_may_say_how_it_decides(vault):
+def test_an_organisation_may_say_how_it_decides(vault, monkeypatch):
+    monkeypatch.setenv("BRAIN_TODAY", "2026-11-06")
     lines, problems = portrait.parse(COMPANY)
     assert problems == [] and [line.section for line in lines][-1] == "How they decide"
     enterprise(vault)

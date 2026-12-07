@@ -7,6 +7,11 @@ from brain.config import Config
 from brain.lock import vault_lock
 from brain.vault import Vault
 
+@pytest.fixture(autouse=True)
+def today(monkeypatch):
+    monkeypatch.setenv("BRAIN_TODAY", "2026-11-06")
+
+
 BODY = """# Portrait
 
 ## After
