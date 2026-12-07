@@ -184,6 +184,16 @@ def test_a_named_matter_gets_its_now_and_last_and_owns_what_the_record_opens(own
     assert kept["last"] == {"text": "Picked a flat", "date": "2026-11-12"}
 
 
+def test_a_passing_mention_does_not_keep_a_quiet_matter_going(owner):
+    talk(owner, "Flew home", [{"name": "Lisbon trip", "now": "home from Lisbon"}])
+    talk(owner, "Talked about where to live", [{"name": "Lisbon trip", "now": None}], at=datetime(2026, 11, 20, 9, 0))
+    kept = matters.state(fm.read(owner.vault_path / "Lisbon trip.md")[1], date(2026, 11, 20))
+    assert kept["last"] == {"text": "Flew home", "date": "2026-11-11"}
+    assert matters.phase(kept, date(2026, 11, 20), False) == "fading"
+    talk(owner, "Planning a return", [{"name": "Lisbon trip", "now": "going back in May"}], at=datetime(2026, 11, 21, 9, 0))
+    assert matters.phase(matters.state(fm.read(owner.vault_path / "Lisbon trip.md")[1], date(2026, 11, 21)), date(2026, 11, 21), False) == "current"
+
+
 def test_a_new_name_becomes_a_matter_on_its_second_sighting(owner):
     talk(owner, "Mentioned the Ohio move", [{"name": "Ohio move", "now": "thinking about it"}])
     assert not (owner.vault_path / "Ohio move.md").exists()
@@ -364,7 +374,7 @@ def test_the_record_recognises_recently_quiet_matters(owner, capsys, field, age,
              f"# Kayak trip\n## Now\n- **{field}:** {value}\n")
     cli.main(["record-spec", "--vault", str(owner.vault_path), "--json"])
     prompt = json.loads(capsys.readouterr().out)["held"]
-    assert ("Matters that went quiet lately; if one comes up again, name it exactly in about:\n- Kayak trip" in prompt) == recognised
+    assert ("Matters that went quiet lately; if the conversation picks one up again, name it exactly in about with its now:\n- Kayak trip" in prompt) == recognised
     assert "Matters in your owner's life" not in prompt
     if recognised:
         talk(owner, "Looked at paddling routes again", [{"name": "Kayak trip", "now": "planning a spring outing"}])

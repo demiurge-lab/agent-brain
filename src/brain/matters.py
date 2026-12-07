@@ -495,8 +495,8 @@ def record(config, vault, today: date, about: list[dict], headline: str, *, sess
             if source:
                 write(config, source, today, aside=headline, drop=("now", "soon"))
             continue
-        filed = None
-        if source is None:
+        filed, new = None, source is None
+        if new:
             key = fm.plain(name)
             previous = seen.get(key, [])
             dates = previous["dates"] if isinstance(previous, dict) else previous
@@ -516,10 +516,16 @@ def record(config, vault, today: date, about: list[dict], headline: str, *, sess
             filed = _file_earlier(config, source, today, seen)
             seen.pop(key, None)
             sighted.discard(key)
-        kept = state(fm.read(config.vault_path / source)[1], today)["soon"]
+        data, body = fm.read(config.vault_path / source)
+        held = state(body, today)
+        kept = held["soon"]
+        now = _now_unless_report(config, entry.get("now"))
+        ahead = kept and kept["date"] >= today.isoformat()
+        if not (new or entry.get("now") or soon or held["now"] or ahead or data.get("farewell")):
+            continue   # a passing mention of a matter that has gone quiet is not something happening in it
         if soon and kept and today.isoformat() <= kept["date"] < soon["date"]:
             soon = None   # the sooner thing stays next
-        write(config, source, today, now=_now_unless_report(config, entry.get("now")), last=filed or headline,
+        write(config, source, today, now=now, last=filed or headline,
               soon=(soon["date"], soon["text"]) if soon else None, drop=("aside",))
         first = first or source
     loose_tasks = _conversation_tasks(config, session)
