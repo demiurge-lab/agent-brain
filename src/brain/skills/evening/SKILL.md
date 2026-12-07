@@ -62,12 +62,12 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
 6. **What went wrong today.** `answeredToday` holds today's rows in `{agent_dir}/Answered/`: an idea or offer {human_name} declined, a draft they called not this, a loop dropped because you mishandled it. For each, ask what you would do differently next time, as a rule for that kind of work. When there is one, learn it once, in its field: `brain learn add --field <Field> --claim "<how to act next time>" --source "reflection on <T-nnn, or what happened>" --candidate`. At most one line per outcome; most need none.
 <!-- personal -->
 
-   **Calendar.** `calendar.events` lists one-off events coming up that you have not been offered before, with {human_name}'s current matters in `calendar.matters`. For an event that belongs to a listed matter (the flight of a trip, the move-in day of a move), run `brain matters --soon "<matter's exact title>" --date YYYY-MM-DD --what "<what happens, a few words>"`. A significant event of theirs that no matter holds (travel, a move, a visit, a medical appointment, an exam, an interview) opens one: the same command with a short name of the matter ("Lisbon trip", not the event's title) and `--open` (at most two a day). Never a routine meeting, a class or someone else's event. Each event is offered once; one you leave is not offered again.
+   **Calendar.** `calendar.events` lists one-off events coming up that you have not been offered before, with {human_name}'s current matters in `calendar.matters`. For an event that belongs to a listed matter (the flight of a trip, the move-in day of a move), run `brain matters --soon "<matter's exact title>" --date YYYY-MM-DD --what "<what happens, a few words>"`. When the event is the matter's end (the flight home from a trip, the last day of a stay or a multi-day event), add `--until YYYY-MM-DD` with that last day, so the matter retires once it is over. A significant event of theirs that no matter holds (travel, a move, a visit, a medical appointment, an exam, an interview) opens one: the same command with a short name of the matter ("Lisbon trip", not the event's title) and `--open` (at most two a day). Never a routine meeting, a class or someone else's event. Each event is offered once; one you leave is not offered again.
 <!-- /personal -->
 7. `brain commit -m "evening(<date>)" --push` if anything changed. The run's account gives the counts by kind.
 
 ## Boundaries
-Only task state fields, Needs you and, from the calendar, matters' Soon through `brain matters`. No other hub writes, profiles, CURRENT threads or memory structure.
+Only task state fields, Needs you and, from the calendar, matters' Soon and Until through `brain matters`. No other hub writes, profiles, CURRENT threads or memory structure.
 <!-- personal -->
 No messages: what is decided here shows in the briefing and the app.
 <!-- /personal -->

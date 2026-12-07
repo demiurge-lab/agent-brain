@@ -56,6 +56,48 @@ def test_a_quiet_week_retires_a_matter(field, age, expected):
         assert (kept["now"] is not None) == (age == 7)
 
 
+@pytest.mark.parametrize("lines, today, open_work, expected", [
+    ("- **Until:** 2026-11-11\n- **Last:** 2026-11-05 · flew out\n", "2026-11-11", False, "current"),
+    ("- **Until:** 2026-11-11\n- **Last:** 2026-11-11 · flew home\n", "2026-11-12", False, "retiring"),
+    ("- **Until:** 2026-11-11\n- **Last:** 2026-11-11 · flew home\n", "2026-11-13", False, "fading"),
+    ("- **Until:** 2026-11-11\n- **Last:** 2026-11-13 · told Rohan about it\n", "2026-11-14", False, "retiring"),
+    ("- **Until:** 2026-11-11\n- **Last:** 2026-11-11 · flew home\n", "2026-11-13", True, "current"),
+    ("- **Soon:** 2026-11-20 · second leg\n- **Until:** 2026-11-11\n", "2026-11-13", False, "soon"),
+])
+def test_a_matter_retires_the_day_after_its_end(lines, today, open_work, expected):
+    day = date.fromisoformat(today)
+    assert matters.phase(matters.state("## Now\n" + lines, day), day, open_work) == expected
+
+
+def test_the_record_and_the_calendar_set_the_last_day(owner, capsys):
+    talk(owner, "Planned Porto", [{"name": "Porto trip", "now": "flights booked", "soon": "2026-11-24 · fly out",
+                                    "until": "2026-12-02"}])
+    body = fm.read(owner.vault_path / "Porto trip.md")[1]
+    assert "- **Soon:** 2026-11-24 · fly out\n- **Until:** 2026-12-02\n- **Last:**" in body
+    assert matters.state(body, TODAY)["until"] == {"date": "2026-12-02"}
+    cli.main(["matters", "--vault", str(owner.vault_path), "--soon", "Porto trip", "--date", "2026-11-25",
+              "--what", "fly home", "--until", "2026-11-25"])
+    kept = matters.state(fm.read(owner.vault_path / "Porto trip.md")[1], TODAY)
+    assert kept["soon"]["text"] == "fly out" and kept["until"] == {"date": "2026-11-25"}
+    with pytest.raises(SystemExit):
+        cli.main(["matters", "--vault", str(owner.vault_path), "--soon", "Porto trip", "--date", "2026-11-25",
+                  "--what", "fly home", "--until", "2026-11-20"])
+    capsys.readouterr()
+    cli.main(["matters", "--vault", str(owner.vault_path), "--open", "Porto trip", "--json"])
+    assert "revived" not in json.loads(capsys.readouterr().out)
+    day = date(2026, 11, 26)
+    assert matters.phase(matters.state(fm.read(owner.vault_path / "Porto trip.md")[1], day), day, False) == "retiring"
+
+
+def test_opening_a_retiring_matter_drops_its_end(owner, capsys):
+    fm.write(owner.vault_path / "Porto trip.md", {"kind": "hub", "matter": True},
+             "# Porto trip\n## Now\n- **Until:** 2026-11-10\n- **Last:** 2026-11-10 · flew home\n")
+    cli.main(["matters", "--vault", str(owner.vault_path), "--open", "Porto trip", "--json"])
+    assert json.loads(capsys.readouterr().out)["revived"] is True
+    kept = matters.state(fm.read(owner.vault_path / "Porto trip.md")[1], TODAY)
+    assert "until" not in kept and matters.phase(kept, TODAY, False) == "current"
+
+
 def test_loops_keep_their_hub_line():
     item = loops.Item("waiting", "Hear back on the flat", "2026-11-11 09:00", "Conversations", "Rohan", hub="Trips/Lisbon.md")
     rendered = loops.render(item)
@@ -387,7 +429,7 @@ def test_the_record_recognises_recently_quiet_matters(owner, capsys, field, age,
 
 
 def test_quiet_matters_use_the_latest_date_and_exclude_private_and_standing_notes(owner):
-    body = "# Paused\n## Now\n- **Last:** 2026-08-01 · planned\n- **Aside:** 2026-11-10 · paused\n"
+    body = "# Paused\n## Now\n- **Last:** 2026-08-01 · planned\n- **Aside:** 2026-11-09 · paused\n"
     for title, fields in (("Paused", {}), ("Private", {"tier": "private"}),
                           ("Watch", {"skill": "brain-watch", "records": "receipts"})):
         fm.write(owner.vault_path / f"{title}.md", {"kind": "hub", "matter": True, **fields}, body)
@@ -485,7 +527,8 @@ def test_the_owner_sets_a_matter_aside(owner, capsys, what, as_json):
     kept = matters.state(fm.read(owner.vault_path / "Lisbon trip.md")[1], TODAY)
     assert kept["now"] is None and kept["soon"] is None
     assert kept["aside"] == {"date": TODAY.isoformat(), "text": reason}
-    assert matters.phase(kept, TODAY, False) == "fading"
+    assert matters.phase(kept, TODAY, False) == "retiring"
+    assert matters.phase(kept, TODAY + timedelta(days=2), False) == "fading"
 
 
 @pytest.mark.parametrize("name, data", [("Missing", None), ("Private", {"kind": "hub", "matter": True, "tier": "private"}),
@@ -525,7 +568,8 @@ def test_a_matter_set_aside_fades_until_it_comes_up_again(owner):
     talk(owner, "Shelved Lisbon", [{"name": "Lisbon trip", "now": None, "aside": True}], at=datetime(2026, 11, 12, 9, 0))
     kept = matters.state(fm.read(owner.vault_path / "Lisbon trip.md")[1], date(2026, 11, 12))
     assert kept["now"] is None and kept["soon"] is None and kept["aside"]["text"] == "Shelved Lisbon"
-    assert matters.phase(kept, date(2026, 11, 12), False) == "fading"
+    assert matters.phase(kept, date(2026, 11, 12), False) == "retiring"
+    assert matters.phase(kept, date(2026, 11, 14), False) == "fading"
     assert matters.phase(kept, date(2026, 11, 12), True) == "current"
     talk(owner, "Unknown aside", [{"name": "Kayak", "now": None, "aside": True}], loops=[
         {"kind": "promised", "text": "Look at kayaks", "with": None, "due": None}])
@@ -587,7 +631,7 @@ def test_opening_a_matter_set_aside_brings_it_back(owner, capsys):
     cli.main(["matters", "--vault", str(owner.vault_path), "--aside", "Lisbon trip"])
     capsys.readouterr()
     path = owner.vault_path / "Lisbon trip.md"
-    assert matters.phase(matters.state(fm.read(path)[1], TODAY), TODAY, False) == "fading"
+    assert matters.phase(matters.state(fm.read(path)[1], TODAY), TODAY, False) == "retiring"
     cli.main(["matters", "--vault", str(owner.vault_path), "--open", "Lisbon trip", "--json"])
     out = json.loads(capsys.readouterr().out)
     assert out["opened"] is False and out["revived"] is True
