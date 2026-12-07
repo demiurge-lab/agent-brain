@@ -199,6 +199,10 @@ def problems(config: Config) -> list[str]:
     return out
 
 
+def blocking(config: Config, gid: str | None = None) -> list[str]:
+    return [problem for problem in problems(config) if not ID.match(problem) or problem.startswith(f"{gid}: ")]
+
+
 def active(config: Config) -> list[Goal]:
     return [goal for goal in load(config) if goal.state.get("state") == "active"]
 
@@ -380,7 +384,7 @@ def steer(config: Config, gid: str, operation: str, text: str, *, why: str | Non
                     os.environ.get("BRAIN_SPEAKER", "").strip() in ("cron:" + writer, "cron:" + config.skill_prefix + writer)))
         if not (_owner(config) or routine):
             raise ValueError(f"only the owner or the {writer} routine may write a goal account")
-    if errors := problems(config):
+    if errors := blocking(config, gid):
         raise ValueError(errors[0])
     data, body = read(config)
     goal = next((entry for entry in load(config) if entry.gid == gid), None)
@@ -520,7 +524,7 @@ def new(config: Config, title: str, words: str, *, reach: bool = False, by: str 
     if covers:
         from . import image
         image.cover(config, covers, "", check=True)
-    if errors := problems(config):
+    if errors := blocking(config):
         raise ValueError(errors[0])
     title, words = line("title", title, 80), line("words", words, 500)
     evidence_lines = [_evidence(config, value, inferred=inferred) for value in evidence or []]
@@ -625,7 +629,7 @@ def change(config: Config, gid: str, operation: str, *, text: str | None = None,
            from_app: bool = False) -> Goal | Task:
     if operation in ("keep", "not-a-goal", "to-task"):
         _require_owner(config, from_app)
-    if errors := problems(config):
+    if errors := blocking(config, gid):
         raise ValueError(errors[0])
     data, body = read(config)
     goal = next((goal for goal in load(config) if goal.gid == gid), None)

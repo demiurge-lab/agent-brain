@@ -126,6 +126,17 @@ def test_validate_rejects_bad_blocks_and_hand_edits(vault, capsys, edit, expecte
     assert expected in capsys.readouterr().out
 
 
+def test_a_hand_edited_goal_blocks_only_itself(vault):
+    cfg = Config.load(vault)
+    goals.new(cfg, "Reading", "Read widely")
+    path = vault / cfg.human_goals
+    path.write_text(path.read_text().replace('"Read widely"', '"Hand edit"'))
+    assert goals.new(cfg, "Piano", "Play piano").gid == "G-2"
+    goals.change(cfg, "G-2", "evidence", text="Practised scales")
+    with pytest.raises(ValueError, match="hand-edited goal"):
+        goals.change(cfg, "G-1", "evidence", text="Read a chapter")
+
+
 @pytest.mark.parametrize("gid", ["G-999", "G-2", "G-3"])
 def test_links_refuse_unknown_reached_and_set_aside(vault, capsys, tmp_path, monkeypatch, gid):
     cfg = Config.load(vault)
