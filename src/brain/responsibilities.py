@@ -470,6 +470,8 @@ def adopt(config: Config, names: list[str], *, hub: str | None = None, title: st
                 raise ValueError(f"{name}: engine routine; stays plain")
             if routine.after is not None:
                 raise ValueError(f"{name}: after routines are engine plumbing; stay plain")
+            if routine.on is not None:
+                raise ValueError(f"{name}: webhook routines stay plain routines")
             if routine.monitor is not None or routine.classify:
                 raise ValueError(f"{name}: monitor or classify routines stay plain routines")
             if schedule._workdir(config, routine.workdir) is not None:
