@@ -208,6 +208,8 @@ def test_resume_before_conversion_keeps_explicit_owner_action(config):
     ('[routines.x]\nafter="x"', 'leads back to x'),
     ('[routines.x]\nafter="y"\n[routines.y]\nafter="x"', 'leads back to'),
     ('[routines.x]\nafter="y"\ncron="* * * * *"\n[routines.y]\nevery="1h"', 'exactly one'),
+    ('[routines.x]\non="mail"', 'only webhook is supported'),
+    ('[routines.x]\non="webhook"\nevery="1h"', 'exactly one'),
 ])
 def test_validation_problems(config, source, expected):
     write(config, source)
@@ -454,6 +456,19 @@ def test_after_chains_from_a_timed_routine_and_round_trips(config, capsys):
     with pytest.raises(SystemExit):
         cli(config, "remove", "close")   # before would follow nothing
     assert "close" in schedule.load(config)
+
+
+def test_a_webhook_routine_round_trips_and_a_time_replaces_it(config, capsys):
+    cli(config, "set", "linear-moves", "--on", "webhook", "--prompt", "Note what moved.", "--deliver", "demiurge")
+    assert schedule.problems(config) == []
+    routines = schedule.load(config)
+    assert routines["linear-moves"].on == "webhook"
+    assert schedule.render(routines) == schedule.path(config).read_text()
+    capsys.readouterr()
+    cli(config, "list", "--json")
+    assert json.loads(capsys.readouterr().out)["linear-moves"]["on"] == "webhook"
+    cli(config, "set", "linear-moves", "--every", "1h")
+    assert schedule.load(config)["linear-moves"].on is None
 
 
 @pytest.mark.parametrize("edition", ["personal", "enterprise"])

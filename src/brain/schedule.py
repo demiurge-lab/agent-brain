@@ -7,13 +7,14 @@ import tomllib
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from . import fm, install
 from .config import Config
 from .responsibilities import ID_PATTERN
 
 HEADER = "# The routines this agent runs. Edit with `brain schedule`; the runtime applies changes within a minute.\n"
-TIMING = ("cron", "every", "at", "after")
+TIMING = ("cron", "every", "at", "after", "on")
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class Routine:
     every: str | None = None
     at: str | None = None
     after: str | None = None   # runs when that routine finishes, ok or failed: the night's steps in order
+    on: Literal["webhook"] | None = None
     skills: list[str] = field(default_factory=list)
     prompt: str | None = None
     deliver: str = "local"
@@ -91,7 +93,7 @@ def _problems(raw: dict, *, known_needs: bool = True) -> list[str]:
         for key in sorted(values.keys() - Routine.__dataclass_fields__.keys()):
             out.append(f"{where}: unknown field {key}")
         if sum(key in values for key in TIMING) != 1:
-            out.append(f"{where}: exactly one of cron, every, at or after is required")
+            out.append(f"{where}: exactly one of cron, every, at, after or on is required")
         for key, value in values.items():
             label = f"{where}.{key}"
             if key in ("agent", "enabled", "owner"):
@@ -118,6 +120,8 @@ def _problems(raw: dict, *, known_needs: bool = True) -> list[str]:
                             raise ValueError
                     except ValueError:
                         out.append(f"{label}: must be an ISO datetime with an offset")
+                elif key == "on" and value != "webhook":
+                    out.append(f"{label}: only webhook is supported")
                 elif key == "after" and value not in routines:
                     out.append(f"{label}: no routine named {value!r}")
                 elif key == "deliver" and not re.fullmatch(r"local|demiurge(?::[^\s:]+)?", value):
