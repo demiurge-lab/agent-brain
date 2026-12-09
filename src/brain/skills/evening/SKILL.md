@@ -1,7 +1,7 @@
 ---
 name: {prefix}evening
 description: Decide what has gone quiet, so nobody has to sweep a list
-version: 2.8.0
+version: 2.9.0
 metadata:
   runtime:
     tags: [routine, day]
@@ -26,8 +26,13 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
    - a `yours` task, {human_name}'s own work, quiet for two weeks: never dropped or set aside by you. One ask, sourced to the task: "Still on your plate: <title>. Still working on it, done, or drop it?" Their answer decides it (still on: leave it `yours`; done: completed; drop: cancelled), and the Reviewed line restarts its two weeks.
    - left alone when it waits on someone else or on a date still ahead.
    Record each decision with `brain task T-nnn set --reviewed "<set aside | dropped | asked>: <why, in one clause>"` (with `--state set_aside` to set one aside, or `brain task T-nnn drop --why …` to drop it).
-2. **Quiet asks, and too many.** `staleAsks` lists asks unanswered for three days (a task's ask waits with its task and is never listed), and `overflowAsks` the lowest-ranked asks past the five {human_name} sees. Decide each: when it is reversible, take the answer {human_name} would most likely give, act on it, and replace the ask with a `confirm` saying what you did; when it is not, or it was never theirs, remove it and write one dated line on its source note saying why. Never re-ask one.
-3. **Handled in the world.** For each open ask in `openAsks`, check whether a channel or a task changing state shows it answered outside any conversation. For an outcome that can be checked (a share or invitation accepted, a payment made, an email sent, a booking confirmed, a form filed), check it once, through the registry row that would show it (`{agent_dir}/Channels.md`, opened the way the row says: a synced mail folder, a command, a connected account) or the task's own evidence.
+2. **Past their day.** `pastDue` lists open tasks whose Due has passed or whose title names a time that no longer holds ("this weekend"). For each:
+   - a title naming a time is renamed to name the thing alone: `brain task T-nnn set --title "<title>"`.
+   - when its Source is another intellect asking for someone (a friend's intellect asked {human_name} for it), ask that intellect with `demiurge_message` whether it is still wanted or already arrived, and close or keep it on the answer, before any ask of {human_name}.
+   - when the day was the point (an event or a chance that has passed), drop it with `--why`. Otherwise move `--due` to the next day the evidence supports, or `--clear due` when nothing names one; a `yours` task's next day is {human_name}'s to name, so ask once, as in quiet tasks.
+   Record each decision with `--reviewed "past due: <why, in one clause>"`.
+3. **Quiet asks, and too many.** `staleAsks` lists asks unanswered for three days (a task's ask waits with its task and is never listed), and `overflowAsks` the lowest-ranked asks past the five {human_name} sees. Decide each: when it is reversible, take the answer {human_name} would most likely give, act on it, and replace the ask with a `confirm` saying what you did; when it is not, or it was never theirs, remove it and write one dated line on its source note saying why. Never re-ask one.
+4. **Handled in the world.** For each open ask in `openAsks`, check whether a channel or a task changing state shows it answered outside any conversation. For an outcome that can be checked (a share or invitation accepted, a payment made, an email sent, a booking confirmed, a form filed), check it once, through the registry row that would show it (`{agent_dir}/Channels.md`, opened the way the row says: a synced mail folder, a command, a connected account) or the task's own evidence.
 <!-- personal -->
    Done: `brain needs-you --resolve <id> --because "<the evidence>"`, and when {human_name} did it themselves, one `morning:` line on the source task saying "looks like you handled <it>".
 <!-- /personal -->
@@ -35,10 +40,10 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
    Done: `brain needs-you --resolve <id> --because "<the evidence>"`.
 <!-- /enterprise -->
    Not checkable, or still not done: leave it.
-4. **What validate names.** `needsYouProblems`. Fix each:
+5. **What validate names.** `needsYouProblems`. Fix each:
    - a bullet about the brain itself (a migration, a setup or engine change, a skill): resolve it, with a dated Sleep Log line saying what it recorded;
    - a task waiting on {human_name} with no linked Needs you ask, or a question over its cap: write its question and why (`brain needs-you --ask "<question>" --why "<what a yes or a no would do>"`, one decision per ask). A proposed improvement keeps its Ask and Why lines.
-5. **Stuck loops.** `staleLoops` lists loops two days or more past due: watch has acted on or nudged each one and nothing moved. None stays open past tonight; decide each:
+6. **Stuck loops.** `staleLoops` lists loops two days or more past due: watch has acted on or nudged each one and nothing moved. None stays open past tonight; decide each:
    - done, when the evidence shows it happened: `brain loops --close <id> --outcome done --because "<what shows it>"`;
    - a task, when it is work rather than a reply or a relay: find or write the task with the loop's words, hand it off if it is yours to do, then close the loop `--outcome dropped --because "carried by T-nnn"`;
    - Working together, when it is a standing instruction about how to work: add it to the Working together section of the owner profile with its date, then close the loop `--outcome dropped --because "a standing direction, kept in Working together"`; when it is about how to do a kind of work rather than how to deal with them, learn it in its field instead (`brain learn add --field <Field> --claim "<how to act>" --source "<their words, or where you learned it>" [--rule]`) and close the loop the same way, `--because "a lesson, kept in Learned"`;
@@ -59,7 +64,7 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
 
    **Goal accounts.** `accounts` lists the active goals with work last week and no account for it. For each, read `brain goals activity G-n --json --weeks 3` and write `brain goals G-n account "<2–4 plain sentences>" --week <its week>`: what was done toward the goal that week, why it served the company and what came of it. Plain, for anyone in the company, with no ids, links, paths or routine names; say what is still open when nothing came of it yet.
 <!-- /enterprise -->
-6. **What went wrong today.** `answeredToday` holds today's rows in `{agent_dir}/Answered/`: an idea or offer {human_name} declined, a draft they called not this, a loop dropped because you mishandled it. For each, ask what you would do differently next time, as a rule for that kind of work. When there is one, learn it once, in its field: `brain learn add --field <Field> --claim "<how to act next time>" --source "reflection on <T-nnn, or what happened>" --candidate`. At most one line per outcome; most need none.
+7. **What went wrong today.** `answeredToday` holds today's rows in `{agent_dir}/Answered/`: an idea or offer {human_name} declined, a draft they called not this, a loop dropped because you mishandled it. For each, ask what you would do differently next time, as a rule for that kind of work. When there is one, learn it once, in its field: `brain learn add --field <Field> --claim "<how to act next time>" --source "reflection on <T-nnn, or what happened>" --candidate`. At most one line per outcome; most need none.
 <!-- personal -->
 
    **Calendar.** `calendar.events` lists one-off events coming up that you have not been offered before, with {human_name}'s current matters in `calendar.matters`. For an event that belongs to a listed matter (the flight of a trip, the move-in day of a move), run `brain matters --soon "<matter's exact title>" --date YYYY-MM-DD --what "<what happens, a few words>"`. When the event is the matter's end (the flight home from a trip, the last day of a stay or a multi-day event), add `--until YYYY-MM-DD` with that last day, so the matter retires once it is over. A significant event of theirs that no matter holds (travel, a move, a visit, a medical appointment, an exam, an interview) opens one: the same command with a short name of the matter ("Lisbon trip", not the event's title) and `--open` (at most two a day). Never a routine meeting, a class or someone else's event. Each event is offered once; one you leave is not offered again.

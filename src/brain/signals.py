@@ -133,6 +133,9 @@ def evening(config: Config) -> str:
         "staleTasks": [{"id": task.tid, "state": task.task_state or "open", "tier": task.state.get("tier", "untiered"),
                         "lastTouched": touched or "never", "title": task.title, "status": task.first_status() or ""}
                        for task, touched in tasks.quiet(registered + archived, today, continuation.last_worked(config))],
+        "pastDue": [{"id": task.tid, "state": task.task_state or "open", "title": task.title,
+                     "due": fm.field(task.body, "Due") or "", "source": fm.field(task.body, "Source") or ""}
+                    for task in tasks.past_due(registered + archived, today)],
         "staleAsks": [ask(item) for item in needs.stale(config, today)],
         "overflowAsks": [ask(item) for item in needs.overflow(config, today)],
         "openAsks": [ask(item) for item in needs.items(vault, today) if item.kind == "ask"],

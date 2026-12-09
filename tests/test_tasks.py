@@ -6,7 +6,7 @@ from brain import cli, fm, nightly, validate
 from brain.config import Config
 from brain.tasks import (
     TASK_STATES, Task, append_task, archived_open_tasks, is_open, load_tasks, next_id, parse_register,
-    parse_state, quiet, read_archived_task, write_archive,
+    new_task, parse_state, past_due, quiet, read_archived_task, set_fields, write_archive,
 )
 from brain.vault import Vault
 
@@ -190,6 +190,28 @@ def test_quiet_skips_malformed_dates_and_honours_a_deadline_in_the_title():
     ]
     assert [(t.tid, touched) for t, touched in quiet(tasks, today)] == [("T-001", "2026-09-01")]
 
+
+
+def test_past_due_lists_open_tasks_whose_day_has_passed():
+    today = date(2026, 12, 8)
+    tasks = [
+        Task("T-001", "Finish Rohan's workout plan this weekend", "", {"state": "yours", "later": "true"}),
+        Task("T-002", "Renew the lease", "- **Due:** 2026-12-01\n", {"state": "ready"}),
+        Task("T-003", "Book flights", "- **Due:** 2026-12-08\n", {"state": "ready"}),
+        Task("T-004", "Call the bank tomorrow", "", {"state": "set_aside"}),
+        Task("T-005", "File taxes", "- **Due:** 2026-11-01\n", {"state": "completed"}),
+    ]
+    assert [t.tid for t in past_due(tasks, today)] == ["T-001", "T-002"]
+
+
+def test_a_title_naming_a_relative_time_is_refused(vault):
+    config = Config.load(vault)
+    with pytest.raises(ValueError, match="this weekend"):
+        new_task(config, "Finish the plan this weekend", "Roshan: \"by the weekend\"")
+    task = new_task(config, "Finish the plan", "Roshan: \"by the weekend\"", values={"due": "2026-12-06"})
+    with pytest.raises(ValueError, match="tomorrow"):
+        set_fields(config, task.tid, date(2026, 12, 4), title="Finish the plan tomorrow")
+    assert set_fields(config, task.tid, date(2026, 12, 4), title="Finish Rohan's plan").title == "Finish Rohan's plan"
 
 
 def test_handoff_line_is_parsed_and_written_once_after_the_first_field(vault, capsys):
