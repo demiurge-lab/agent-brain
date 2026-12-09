@@ -436,6 +436,10 @@ def test_evening_signal_lists_what_the_evening_decides_and_nothing_when_quiet(mo
     needs.resolve(config, "Keep the Friday call?", "Sam moved the call", config.today())
     signal = json.loads(run(capsys, config, "evening-signal"))
     assert not signal["openAsks"] and "Keep the Friday call?" in signal["answeredToday"][0]
+    past = tasks.new_task(config, "Return the rental", "Sam: \"before the trip\"",
+                          values={"due": (config.today() - timedelta(days=1)).isoformat()})
+    signal = json.loads(run(capsys, config, "evening-signal"))
+    assert [(task["id"], task["source"]) for task in signal["pastDue"]] == [(past.tid, '"Sam: "before the trip""')]
 
 
 def test_a_followed_feed_change_wakes_unscreened_whatever_the_registry_says(monitor, scored):

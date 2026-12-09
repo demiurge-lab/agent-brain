@@ -18,6 +18,8 @@ from .vault import TASK_ID_RE, Vault
 TASK_HEAD_RE = re.compile(r"^### (T-\d{3,}) — (.+?)\s*$", re.M)
 STATE_RE = re.compile(r"^<!-- brain: (.*?) -->\s*$", re.M)
 DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
+RELATIVE_TIME = re.compile(r"\b(?:today|tonight|tomorrow|yesterday|(?:this|next|last) (?:morning|afternoon|evening|week|weekend|month|year)"
+                           r"|(?:this|next|last) (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b", re.I)
 MAX_WORDS = 150
 TASK_STATES = ("ready", "in_progress", "blocked", "waiting_for_owner", "yours", "set_aside", "completed", "cancelled")
 # yours: the owner's own work, paced by them; the agent supports it and never asks about it on a short clock
@@ -224,6 +226,15 @@ def note_name(config: Config, value: str) -> str:
     return _survivor(vault, resolved).removesuffix(".md")
 
 
+def _title(title: str) -> str:
+    title = single_line("title", title)
+    if not title:
+        raise ValueError("title must not be empty")
+    if when := RELATIVE_TIME.search(title):
+        raise ValueError(f"the title says {when[0]!r}, which stops being true as days pass: name the thing alone and put the day in --due YYYY-MM-DD")
+    return title
+
+
 def _field_value(config: Config, name: str, value: str) -> str:
     value = single_line(name, value)
     if name == "goal":
@@ -307,9 +318,7 @@ def set_fields(config: Config, tid: str, today: date, *, state: str | None = Non
     if report is not None:
         report = single_line("report", report)
     if title is not None:
-        title = single_line("title", title)
-        if not title:
-            raise ValueError("title must not be empty")
+        title = _title(title)
     if state is None and not values and not clear and not reviewed and report is None and title is None and later is None:
         raise ValueError("set needs a field, --state, --title, --later, --now or --clear")
     values = {name: _field_value(config, name, value) for name, value in values.items()}
@@ -488,8 +497,8 @@ def new_task(config: Config, title: str, source: str, *, state: str = "ready",
              later: bool = False) -> Task:
     """Create a task without handing it off; the caller holds the vault lock.
     An empty explicit From keeps an unlinked ask from inheriting the worker resolving it."""
-    title, source = single_line("title", title), single_line("source", source)
-    if not title or not source:
+    title, source = _title(title), single_line("source", source)
+    if not source:
         raise ValueError("new needs a nonempty title and --source")
     state = normal_state(single_line("state", state))
     if state not in ("ready", "in_progress", "yours"):
@@ -840,6 +849,11 @@ def quiet(tasks: list[Task], today: date, worked: dict[str, str] | None = None) 
         if not touched or (today - date.fromisoformat(touched)).days >= days:
             out.append((t, touched))
     return sorted(out, key=lambda pair: pair[1])
+
+
+def past_due(tasks: list[Task], today: date) -> list[Task]:
+    return [t for t in tasks if is_open(t) and t.task_state != "set_aside"
+            and ((due := fm.field(t.body, "Due")) and due < today.isoformat() or RELATIVE_TIME.search(t.title))]
 
 
 def archive_path(config: Config, tid: str) -> Path:
