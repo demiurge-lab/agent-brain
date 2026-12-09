@@ -562,7 +562,7 @@ def cmd_matters(args):
     if args.json:
         vault = Vault(args.config.vault_path)
         print(json.dumps([{"id": vault.notes[source].data.get("matter_id"), "title": title, "source": source,
-                           **matters.state(vault.notes[source].body, today)}
+                           **matters.state(vault.notes[source].body, today, vault.notes[source].data)}
                           for title, source in matters.listed(vault, today)], ensure_ascii=False, indent=2))
         return
     print("## Matters\n\n" + ("\n".join(matters.lines(args.config, today)) or "- None yet."))

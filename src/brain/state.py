@@ -148,7 +148,7 @@ def _hubs(vault: Vault, task_entries: list[dict], responsibility_entries: list[d
                  "improvements": _improvements(note.body, source), "progress": progress}
         if responsibility is None:
             hub_tasks = {task["id"] for task in linked}
-            kept = matters.state(note.body, today)
+            kept = matters.state(note.body, today, note.data)
             entry["waiting"] = [item["id"] for item in waiting if _belongs(item, source, hub_tasks, task_hubs)]
             # A set-aside task, or the owner's work put off for later, is decided for now: it keeps nothing current.
             live = [task for task in linked if task["open"] and task["state"] != "set_aside" and not task["later"]
