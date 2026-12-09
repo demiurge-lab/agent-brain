@@ -90,12 +90,27 @@ def test_the_record_and_the_calendar_set_the_last_day(owner, capsys):
 
 
 def test_opening_a_retiring_matter_drops_its_end(owner, capsys):
-    fm.write(owner.vault_path / "Porto trip.md", {"kind": "hub", "matter": True},
+    fm.write(owner.vault_path / "Porto trip.md", {"kind": "hub", "matter": True, "until": "2026-11-10"},
              "# Porto trip\n## Now\n- **Until:** 2026-11-10\n- **Last:** 2026-11-10 · flew home\n")
     cli.main(["matters", "--vault", str(owner.vault_path), "--open", "Porto trip", "--json"])
     assert json.loads(capsys.readouterr().out)["revived"] is True
-    kept = matters.state(fm.read(owner.vault_path / "Porto trip.md")[1], TODAY)
-    assert "until" not in kept and matters.phase(kept, TODAY, False) == "current"
+    data, body = fm.read(owner.vault_path / "Porto trip.md")
+    kept = matters.state(body, TODAY, data)
+    assert "until" not in data and "until" not in kept and matters.phase(kept, TODAY, False) == "current"
+
+
+def test_an_end_outlasts_a_hand_rewrite_of_the_now_lines(owner):
+    talk(owner, "Taco night", [{"name": "Taco night", "now": "going tonight", "soon": "2026-11-24 · dinner",
+                                "until": "2026-11-24"}])
+    path = owner.vault_path / "Taco night.md"
+    data, body = fm.read(path)
+    assert data["until"] == "2026-11-24"
+    fm.write(path, data, re.sub(r"## Now\n(- .*\n)+", "## Now\n- **Last:** 2026-11-24 · went to dinner\n", body))
+    data, body = fm.read(path)
+    assert "**Until:**" not in body
+    for day, expected in (("2026-11-25", "retiring"), ("2026-11-26", "fading")):
+        when = date.fromisoformat(day)
+        assert matters.phase(matters.state(body, when, data), when, False, data=data) == expected
 
 
 def test_loops_keep_their_hub_line():

@@ -42,14 +42,16 @@ def _valid(when: str) -> bool:
     return True
 
 
-def state(body: str, today: date) -> dict:
-    """The hub's Now, Soon and Last, each `{text, date}` or None. A Now older than FRESH is no longer where the matter
-    stands, so it is given as its Last when nothing later happened."""
+def state(body: str, today: date, data: dict | None = None) -> dict:
+    """The hub's Now, Soon and Last, each `{text, date}` or None, and its Until when it has an end. A Now older than
+    FRESH is no longer where the matter stands, so it is given as its Last when nothing later happened."""
     span = fm.section(body, "Now")
     out: dict = {"now": None, "soon": None, "last": None}
     for field, value in LINE.findall(body[span[0]:span[1]]) if span else []:
         if out.get(field.lower()) is None:
             out[field.lower()] = _dated(field.lower(), value)
+    if out.get("until") is None and (until := _dated("until", str((data or {}).get("until") or ""))):
+        out["until"] = until
     now = out["now"]
     if now and date.fromisoformat(now["date"]) < today - FRESH:
         if out["last"] is None or out["last"]["date"] < now["date"]:
@@ -186,7 +188,7 @@ def listed(vault, today: date, *, quiet: bool = False) -> list[tuple[str, str]]:
         if (not (work or fm.section(note.body, "Now") is not None) or note.data.get("merged_into")
                 or not _is_matter(vault, source, standing)):
             continue
-        state_ = state(note.body, today)
+        state_ = state(note.body, today, note.data)
         fading = phase(state_, today, work, data=note.data) == "fading"
         latest = max((state_[key]["date"] for key in ("now", "last", "soon", "aside") if state_.get(key)), default="")
         if fading != quiet or (quiet and not ((today - RECOGNISED).isoformat() <= latest <= today.isoformat())):
@@ -244,6 +246,10 @@ def write(config, source: str, today: date, *, now: str | None = None, last: str
     path = config.vault_path / source
     data, body = fm.read(path)
     data.update(fields or {})
+    if until:
+        data["until"] = until
+    elif "until" in drop:
+        data.pop("until", None)
     if (farewell := data.get("farewell")) and (data.get("kept") or (now or last) and today.isoformat() >= str(farewell)):
         _cancel_farewell(config, source, data)
     span = fm.section(body, "Now")
@@ -289,7 +295,7 @@ def farewells(vault, today: date, report: list[str]) -> set[str]:
     for source in sorted(candidates):
         note = vault.notes[source]
         data = dict(note.data)
-        held = state(note.body, today)
+        held = state(note.body, today, data)
         latest = _latest_touch(held)
         if farewell := data.get("farewell"):
             if data.get("kept") or latest > str(farewell) or source in worked:
@@ -368,7 +374,7 @@ def open_(config, name: str, today: date, what: str | None = None) -> tuple[str,
         data, body = fm.read(path)
         if "matter_id" not in data:
             fm.write(path, {**data, "matter_id": "m-" + secrets.token_hex(4)}, body)
-        if phase(state(body, today), today, False, data=data) in ("retiring", "fading"):
+        if phase(state(body, today, data), today, False, data=data) in ("retiring", "fading"):
             write(config, source, today, now=what, last="brought back by the owner", drop=("aside", "until"))
             return source, "revived"
         return source, "kept"
@@ -539,7 +545,7 @@ def record(config, vault, today: date, about: list[dict], headline: str, *, sess
             seen.pop(key, None)
             sighted.discard(key)
         data, body = fm.read(config.vault_path / source)
-        held = state(body, today)
+        held = state(body, today, data)
         kept = held["soon"]
         now = _now_unless_report(config, entry.get("now"))
         ahead = kept and kept["date"] >= today.isoformat()
@@ -652,7 +658,7 @@ def lines(config, today: date) -> list[str]:
     vault = Vault(config.vault_path)
     out = []
     for title, source in listed(vault, today):
-        kept = state(vault.notes[source].body, today)
+        kept = state(vault.notes[source].body, today, vault.notes[source].data)
         parts = [title] + [f"{key} {kept[key]['date']}: {kept[key]['text']}" for key in ("now", "soon") if kept[key]]
         out.append("- " + " · ".join(parts))
     return out
