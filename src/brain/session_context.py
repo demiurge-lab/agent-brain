@@ -329,19 +329,13 @@ def owner_card(vault: Vault, config: Config) -> str:
     portrait = (vault.root / config.human_portrait).is_file()   # the portrait, in the session context, holds the impression now
     if not portrait and (section := profile_section(note.body, "Impression")):
         parts.append(section)
-    rows = registry.load(vault)
     reach = [f"{row.channel} ({row.whose}" + (f", {row.identity}" if row.identity else "") + ")"
              + (f": read {row.read}" if row.read else "") + (f"; write {row.write}" if row.write else "")
-             for row in registry.live(rows)]
-    pending = [f"{row.channel}"
-               + (f": {row.read}" if row.read and row.read.lower() != "none" else (f": {row.reach}" if row.reach else ""))
-               for row in rows if row.status.strip().lower() == "pending"]
+             for row in registry.live(registry.load(vault))]
     if reach:
-        line = ("What you can reach, from " + config.link(config.agent("Channels.md")) + ": " + "; ".join(reach)[:600]
-                + ". Anything not listed, you cannot reach from here.")
-        if pending:
-            line += " Pending / not active (do not promise as live; disclose limits upfront): " + "; ".join(pending)[:300] + "."
-        parts.append(line)
+        parts.append("What you can reach, from " + config.link(config.agent("Channels.md")) + ": " + "; ".join(reach)[:600]
+                     + ". Anything not listed, you cannot reach from here; before promising an unlisted channel or asking to pair "
+                     + "a connector, read " + config.link(config.agent("Channels.md")) + " for its status and read limits.")
         parts.append(f"Between scheduled passes, watch wakes only for new items a screen judges actionable before the next "
                      f"review. When {config.human_name} says what should or should not interrupt them, add it in their words "
                      f"to {config.link(config.agent('Wake.md'))}, one line each.")

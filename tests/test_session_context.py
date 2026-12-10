@@ -521,7 +521,7 @@ def test_the_owner_card_keeps_the_newest_working_together_lines(people_vault):
     assert card.endswith("- 2026-11-11 · No em dashes, ever.")
 
 
-def test_the_owner_card_lists_pending_channel_limits(people_vault):
+def test_the_owner_card_directs_channel_limit_checks_without_listing_pending(people_vault):
     root = people_vault.root
     (root / "human").mkdir(exist_ok=True)
     (root / "agent").mkdir(exist_ok=True)
@@ -533,8 +533,8 @@ def test_the_owner_card_lists_pending_channel_limits(people_vault):
              "| FlashSync | owner | not paired | Setup | counts only, not card text | none | not paired | pending |\n")
     vault = Vault(root)
     card = session_context.owner_card(vault, vault.config)
-    assert "Pending / not active" in card
-    assert "FlashSync: counts only, not card text" in card
+    assert "FlashSync" not in card
+    assert "read memory/agent/Channels.md for its status and read limits" in card
 
 
 def test_an_intellect_sees_open_loops_involving_its_owner(people_vault):
