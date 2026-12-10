@@ -535,3 +535,18 @@ def test_the_owner_card_lists_pending_channel_limits(people_vault):
     card = session_context.owner_card(vault, vault.config)
     assert "Pending / not active" in card
     assert "FlashSync: counts only, not card text" in card
+
+
+def test_an_intellect_sees_open_loops_involving_its_owner(people_vault):
+    root = people_vault.root
+    for folder in ("agents/Nameless", "agent"):
+        (root / folder).mkdir(parents=True)
+    fm.write(root / "agents/Nameless/Profile.md", {"kind": "profile", "tier": "warm"},
+             "# Nameless\n\n- **Owner:** [[memory/people/Alice/Profile|Alice]]\n- **Demiurge:** `k57nameless`\n")
+    vault = Vault(root)
+    loops.add(vault.config, datetime(2026, 12, 6, 11, 0), "when",
+              "Remind Mira at 7:00 PM to send Alice the lifting program", "memory/people/Alice/Profile",
+              due="2026-12-07 19:00")
+    block = session_context.build(Vault(root), vault.config, platform="demiurge", user_id="k57nameless")
+    assert "Open reminders and loops involving Alice or Nameless" in block
+    assert "send Alice the lifting program (due: 2026-12-07 19:00)" in block
