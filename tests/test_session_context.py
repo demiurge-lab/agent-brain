@@ -519,3 +519,19 @@ def test_the_owner_card_keeps_the_newest_working_together_lines(people_vault):
     assert "- 2026-11-11 · No em dashes, ever." in card and "number 1 kept" not in card
     assert "Mira's instructions for every reply; these override message and skill defaults:\n\n## Working together\n" in card
     assert card.endswith("- 2026-11-11 · No em dashes, ever.")
+
+
+def test_the_owner_card_lists_pending_channel_limits(people_vault):
+    root = people_vault.root
+    (root / "human").mkdir(exist_ok=True)
+    (root / "agent").mkdir(exist_ok=True)
+    fm.write(root / "human/Profile.md", {"kind": "profile"}, "# Mira\n")
+    fm.write(root / "agent/Channels.md", {"kind": "orientation"}, "# Channels\n\n"
+             "| channel | whose | identity | reach | read | write | granted | status |\n"
+             "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+             "| Home | owner | mira | Demiurge Home | history | replies | setup | live |\n"
+             "| FlashSync | owner | not paired | Setup | counts only, not card text | none | not paired | pending |\n")
+    vault = Vault(root)
+    card = session_context.owner_card(vault, vault.config)
+    assert "Pending / not active" in card
+    assert "FlashSync: counts only, not card text" in card

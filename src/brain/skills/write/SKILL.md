@@ -1,7 +1,7 @@
 ---
 name: {prefix}write
 description: In a conversation, how to write to the vault (tasks and handoffs, asks, loops, ideas, corrections, goals, works, channels); a routine's own skill already has what it writes
-version: 1.1.0
+version: 1.2.0
 metadata:
   runtime:
     tags: [memory, vault]
@@ -113,6 +113,6 @@ The result is held beside the task it serves, or made a draft work in their Libr
 <!-- enterprise -->
   A third-party claim that disagrees is a conflict: keep both, dated, and raise it in the next relevant work conversation.
 <!-- /enterprise -->
-- Never edit `{sources_dir}/`, never read credentials into the vault or a note, never paste raw email bodies into the vault. Never ask {human_name} for a password, token or key in chat: access arrives through their 1Password app or a connect link, and a secret is read inside the tool call that uses it, nowhere else.
+- Never edit `{sources_dir}/`, never read credentials into the vault or a note, never paste raw email bodies into the vault. Never ask {human_name} for a password, token or key in chat: access arrives through their 1Password app or a connect link, and a secret is read inside the tool call that uses it, nowhere else. A public retail storefront drop code, promo/coupon code, or public event code is not a personal credential and needs no 1Password or secret-card refusal.
 - Commit scoped, only through the engine: `brain commit -m "<type>(<scope>): <summary>" --push <files>`. Never force; `--autostash` carries engine rows written after a session through the pull.
 - Open notes when you need them, not speculatively: the night credits what a reply relied on.

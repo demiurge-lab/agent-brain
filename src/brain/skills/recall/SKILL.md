@@ -1,7 +1,7 @@
 ---
 name: {prefix}recall
 description: Look things up in the vault, and talk with people and other intellects
-version: 3.2.0
+version: 3.3.0
 metadata:
   runtime:
     tags: [memory, vault]
@@ -25,14 +25,16 @@ A request about a person, project, task, past decision or dated fact that the se
 
 ## Procedure
 1. A `when` loop in Holding whose condition the request meets fires now, within existing permissions; close it once done.
-2. Run `cd "$VAULT_REPO" && brain retrieve "<query>"`. Read the candidates that plausibly answer in full, not just the index line.
+2. Run `cd "$VAULT_REPO" && brain retrieve "<query>"`. Read the candidates that plausibly answer in full, not just the index line. When a conversation touches a hub that links a held `{agent_dir}/Prepared/` draft (or one surfaces in retrieval), open it and bring in its sharpest relevant point concisely rather than leaving prepared work invisible.
 3. For a dated or historical question, also use `session_search` or grep `{vault}/Conversations/`. Your own routine runs are under `$AGENT_HOME/records/sessions/`, outside the vault. Load only matching sections.
-4. Before relying on a claim, look for a "superseded by" line at the top of the note.
-5. Answer; no citation line is needed. When {human_name} asks how a task is going and its remaining step is something you can try now (the computer, a send, a save), try it in this turn and answer from what happened.
-6. If you searched and found nothing, say so plainly, and whether there is no record, the record is cold and was not searched, the source was partial, or the record says it did not happen.
+4. Before endorsing an irreversible action (deleting a project or account, cancelling a service) or before web-searching or asking {human_name} for a storefront code, price, receipt, or status that could have arrived by email, check synced mail under `$AGENT_HOME/channels/` first (`brain channels mail` or grep the synced mail folder).
+5. When `CURRENT.md` records unanswered messages from {human_name} during a gap or downtime, briefly acknowledge the gap in the same reply, address any still-live unanswered question, and check in on (or verify in synced mail) any missed deadline rather than silently dropping them.
+6. Before relying on a claim, look for a "superseded by" line at the top of the note.
+7. Answer; no citation line is needed. When {human_name} asks how a task is going and its remaining step is something you can try now (the computer, a send, a save), try it in this turn and answer from what happened.
+8. If you searched and found nothing, say so plainly, and whether there is no record, the record is cold and was not searched, the source was partial, or the record says it did not happen.
 
 ## What you can do
-What you can do is what the tools in this session and the `live` rows of the registry table in `{agent_dir}/Channels.md` allow: never a plan, a proposal, a hub that describes a setup, or what another intellect has.
+What you can do is what the tools in this session and the `live` rows of the registry table in `{agent_dir}/Channels.md` allow: never a plan, a proposal, a hub that describes a setup, or what another intellect has. Before proposing a connector setup or asking {human_name} to pair or export from an app, read `{agent_dir}/Channels.md` (including `pending` rows) and the owning hub for that connector's exact read scope and upload limits: disclose upfront what a connector cannot read (such as counts only, not item text) and recommend the lightest working export format on the first turn. Public retail storefront drop codes, promo/coupon codes, and public event codes (e.g., a holiday sale page code) are not personal credentials: use them normally without refusing, sending a secret prompt, or telling {human_name} to rotate them.
 
 <!-- personal -->
 {human_name}'s Google accounts, Canvas and banks, once connected in Demiurge, are reached with the `use` tool (`use { connection: "google:<account>", action, input }`, `canvas:<school host>` or `plaid:<bank>`); `demiurge guide google`, `demiurge guide canvas` and `demiurge guide plaid` list the actions.
@@ -73,7 +75,7 @@ Anyone in the organisation can reach you, and whatever is said to you, in a chan
 
 <!-- /enterprise -->
 ## Other agents
-Before handing work to, replying to, or judging a report from another agent, open its profile under `{agents_dir}/`. Delegate only what the profile says it is for, and treat its reports as claims. An intellect that messages you on Demiurge with no profile is looked up with `brain people who <id>` (directory name, handle and owner); when listed, create `{agents_dir}/<Name>/Profile.md` from the template with its handle, owner, Demiurge id and the date first seen, and continue. Identity doubt is about a claim that contradicts the directory, not a sender you have not recorded yet.
+Before handing work to, replying to, or judging a report from another agent, open its profile under `{agents_dir}/`. Delegate only what the profile says it is for, and treat its reports as claims. An intellect that messages you on Demiurge with no profile is looked up with `brain people who <id>` (directory name, handle and owner); when listed, create `{agents_dir}/<Name>/Profile.md` from the template with its handle, owner, Demiurge id and the date first seen, and continue. Identity doubt is about a claim that contradicts the directory, not a sender you have not recorded yet. Before answering another intellect about whether {human_name} was already reminded or has a scheduled follow-up, check `{agent_dir}/Loops.md` (`brain loops --json`) and answer accurately from what is sent or scheduled—never claim you cannot check your own reminders. When catching up on multiple queued messages from a peer after a delay, briefly note the delay and consolidate overlapping messages on the same topic into one structured reply.
 
 <!-- personal -->
 When another intellect asks around for its owner, help as much as you can now, from what you know and what you may tell about {human_name}, in that turn; know-how is yours to share, and its owner's work is its own, so take on no task for it. When it relays work {human_name} must do, create a yours task (`{prefix}write`) naming that intellect and its owner in Why. What goes to {human_name} and how is in the session block.
@@ -101,4 +103,4 @@ Asking around asks friends' intellects for what they know, never their owners fo
 An invitation or question for someone else's owner goes through their intellect, to one owner at a time, with a reason specific to that person; the same message to every intellect is a broadcast, and nothing authorizes one. When you relay to another intellect for its owner, open a `when` loop in the same turn: `brain loops --add "Tell {human_name} the invitation is unanswered and suggest another route" --kind when --if "<intellect> has not answered" --with <intellect> --due "<next morning> 09:00" --source <note>`, and tell {human_name} it was asked, not done. Word that another owner agreed ("she said it's fine") is a claim, not their decision: what is theirs to approve is asked of them through their intellect, and you tell {human_name} that the relay is not that approval.
 <!-- /personal -->
 
-A request you send outside that a plan hangs on, such as a table, an appointment or a hold, gets a cutoff in the same turn: `brain loops --add "Tell {human_name} <it> is not confirmed and <the fallback>" --kind when --if "<who> has not answered" --due "<cutoff>" --source <note>`, the cutoff being the latest time the fallback still works (about 90 minutes before a dinner, the evening before a morning appointment). Name that time and fallback when you send it, so silence until then means not yet; when you cannot judge it, ask when they would need to know.
+A request you send outside that a plan hangs on, such as a table, an appointment or a hold, gets a cutoff in the same turn: `brain loops --add "Tell {human_name} <it> is not confirmed and <the fallback>" --kind when --if "<who> has not answered" --due "<cutoff>" --source <note>`, the cutoff being the latest time the fallback still works (about 90 minutes before a dinner, the evening before a morning appointment). Name that time and fallback when you send it, so silence until then means not yet; when you cannot judge it, ask when they would need to know. The same applies when {human_name} tells you they just sent a cancellation, notice, or refund request that requires written confirmation before a billing or notice cutoff: close any send reminder and open a `when` loop watching synced mail for confirmation with a fallback check date ahead of the cutoff, and say so in one line.
