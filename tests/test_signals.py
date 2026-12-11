@@ -456,3 +456,26 @@ def test_a_followed_feed_change_wakes_unscreened_whatever_the_registry_says(moni
     assert "acme/feeds/my-prs/812.md@" in woke and "· changed · my-prs 812: changed: reviewDecision" in woke
     assert asked == []   # what the intellect chose to follow is not asked about
     assert signals.watch(config) == woke
+
+
+def test_a_company_evening_is_offered_its_projects_once(monitor):
+    from dataclasses import replace
+    config, home, clock = monitor
+    company = replace(config, edition="enterprise")
+    tasks.set_fields(config, "T-001", config.today(), state="set_aside")
+    fm.write(config.vault_path / "ePRO internationalization.md", {"kind": "hub"}, "# ePRO internationalization\n")
+    fm.write(config.vault_path / "SOC 2 audit.md", {"kind": "hub", "matter": True, "matter_id": "m-1"},
+             "# SOC 2 audit\n## Now\n- **Now:** evidence requests out · 2026-10-27\n")
+    tied = tasks.new_task(config, "Translate the consent screens", "Will: \"ePRO in Spanish\"",
+                          values={"hub": "ePRO internationalization"})
+    loose = tasks.new_task(config, "Collect the access reviews", "Nathan: \"for the auditors\"")
+    held = tasks.new_task(config, "Rotate the API keys", "Nathan", values={"hub": "SOC 2 audit"})
+    found = json.loads(signals.evening(company))["projects"]
+    assert found["hubs"] == [{"title": "ePRO internationalization", "tasks": [tied.tid]}]
+    assert found["loose"] == [{"id": loose.tid, "title": "Collect the access reviews"}]
+    assert found["matters"][0].startswith("SOC 2 audit") and held.tid not in json.dumps(found)
+    assert "projects" not in json.loads(signals.evening(company) or "{}")   # each is offered once
+    later = tasks.new_task(config, "Book the auditor walkthrough", "Nathan")
+    again = json.loads(signals.evening(company))["projects"]
+    assert {task["id"] for task in again["loose"]} == {loose.tid, later.tid}   # the new one, beside what came before
+    assert "projects" not in json.loads(signals.evening(config) or "{}")   # a personal evening has no projects

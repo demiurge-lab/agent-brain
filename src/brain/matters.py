@@ -677,6 +677,40 @@ def _conversation_tasks(config, conversation: str) -> list[str]:
 RECURRING = re.compile(r"_\d{8}(T\d{6}Z?)?$")   # Google's id for one instance of a repeating event
 
 
+LOOSE_SHOWN = 30
+
+
+def projects(config, vault, today: date) -> dict:
+    """For a company's evening: the hubs open tasks name that are not matters yet, `{title, tasks}`, and the open tasks
+    that name no hub, `{id, title}`, with the matters already kept, or nothing when none of them is new since the last
+    evening. Each hub and task is offered once, the rest shown beside it, so tasks that come one a day can still be seen
+    to share a project. Responsibility work and work set aside or for later never belong to a matter."""
+    import json
+    from . import runtime, tasks
+    from .state import _hub
+    standing = _responsibility_hubs(vault)
+    hubs, loose = {}, []
+    for task in tasks.all_tasks(config):
+        if not tasks.is_open(task) or task.task_state == "set_aside" or task.later:
+            continue
+        source = _hub(vault, task.hub) if task.hub else ""
+        if not source:
+            loose.append({"id": task.tid, "title": task.title})
+        elif _unmarked(vault, source, standing):
+            hubs.setdefault(source, []).append(task.tid)
+    keys = [*hubs, *(task["id"] for task in loose)]
+    home = runtime.configured()
+    store = home / "records" / "project-offers.json" if home else None
+    offered = json.loads(store.read_text(encoding="utf-8")) if store and store.is_file() else []
+    if store:
+        store.parent.mkdir(parents=True, exist_ok=True)
+        fm.write_text(store, json.dumps(keys, indent=1))
+    if not set(keys) - set(offered):
+        return {}
+    return {"hubs": [{"title": vault.notes[source].stem, "tasks": ids} for source, ids in sorted(hubs.items())],
+            "loose": loose[:LOOSE_SHOWN], "matters": [line.removeprefix("- ") for line in held(config, today)]}
+
+
 def calendar_offers(config, vault, today: date) -> list[dict]:
     """The one-off events from tomorrow through AHEAD that the evening has not been offered yet, each `{date, event}`,
     marked offered so each is decided once. A repeating event (by its id, or a title seen twice in the window) is never

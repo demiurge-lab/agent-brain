@@ -65,3 +65,10 @@ def test_record_keeps_ask_why_and_loop_metadata(vault):
     waiting, when = loops.open_loops(config)
     assert waiting.task == "T-001" and waiting.with_ == "Kevin"
     assert when.if_ == "Kevin replies" and when.with_ == "Kevin"
+
+
+def test_a_company_record_names_the_projects_it_is_working_on():
+    from brain import record as recording
+    company = recording.conversation("enterprise")
+    assert "asked what it is working on" in company and "going on in their life" not in company
+    assert recording.conversation("personal") == recording.CONVERSATION

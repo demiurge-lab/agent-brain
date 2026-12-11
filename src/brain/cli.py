@@ -2048,7 +2048,7 @@ def cmd_timezone(args):
 
 
 def cmd_record_spec(args):
-    print(json.dumps({"system": record.SYSTEM, "conversation": record.CONVERSATION, "schema": record.RECORD_SCHEMA,
+    print(json.dumps({"system": record.SYSTEM, "conversation": record.conversation(args.config.edition), "schema": record.RECORD_SCHEMA,
                       "transcriptCap": record.TRANSCRIPT_CAP, "routine": record.ROUTINE,
                       "routineSchema": record.ROUTINE_SCHEMA, "nightStages": sorted(record.NIGHT_STAGES),
                       "held": record.held(args.config)}))
