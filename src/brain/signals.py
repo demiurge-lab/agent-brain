@@ -146,6 +146,8 @@ def evening(config: Config) -> str:
     }
     if config.edition != "enterprise" and (offers := matters.calendar_offers(config, vault, today)):
         signal["calendar"] = {"events": offers, "matters": matters.held(config, today)}
+    if config.edition == "enterprise" and (found := matters.projects(config, vault, today)):
+        signal["projects"] = found
     if config.edition == "enterprise":   # a personal vault's goals age in the people pass
         from . import goals
         signal["goals"] = [{"id": goal.gid, "title": goal.title, "reasons": reasons} for goal in goals.active(config)

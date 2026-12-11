@@ -1,4 +1,17 @@
-"""The runtime-independent specification for recording conversations and routine runs."""
+""
+LIFE = ("what in your owner's life this conversation was about, at most two: a project, a deal, a course or exam, a pursuit "
+        "or game they are deep in, a trip, a move, a visit, an application, an event, a purchase, something with a person "
+        "in their life. A matter will end, has a state that moves, and is named the way your owner would name it if asked "
+        "what is going on in their life:")
+WORK = ("what in your owner's work this conversation was about, at most two: a project, an initiative, a launch, a "
+        "customer rollout, an audit, a hire, a deal. A matter will end, has a state that moves, and is named the way your "
+        "owner would name it if asked what it is working on:")
+
+
+def conversation(edition: str) -> str:
+    """The record's instructions; an organisation's matters are the projects it is working on, not a life's."""
+    return CONVERSATION.replace(LIFE, WORK) if edition == "enterprise" else CONVERSATION
+"The runtime-independent specification for recording conversations and routine runs."""
 from . import access_log, learned, loops, matters, needs, tasks
 from .config import Config
 from .ledger import NIGHT_STAGES, OUTCOMES
@@ -149,7 +162,7 @@ def held(config: Config) -> str:
                  "in any wording; list answered ones in resolved:", asks),
                 ("Open loops; close these when finished, do not add them again:", open_loops),
                 ("Open tasks; each carries its own follow-up, so add no loop for their work or their reports:", open_tasks),
-                ("Matters in your owner's life; name these exactly in about:", shown),
+                (f"Matters in your owner's {'work' if config.edition == 'enterprise' else 'life'}; name these exactly in about:", shown),
                 ("Matters that went quiet lately; if the conversation picks one up again, name it exactly in about with its now:",
                  matters.held(config, config.today(), quiet=True)),
                 ("Notes you keep that are not matters; most are topics, which are not. Name one exactly in about only "

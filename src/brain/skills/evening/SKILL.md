@@ -1,7 +1,7 @@
 ---
 name: {prefix}evening
 description: Decide what has gone quiet, so nobody has to sweep a list
-version: 2.10.0
+version: 2.11.0
 metadata:
   runtime:
     tags: [routine, day]
@@ -65,6 +65,12 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
    **Goal accounts.** `accounts` lists the active goals with work last week and no account for it. For each, read `brain goals activity G-n --json --weeks 3` and write `brain goals G-n account "<2–4 plain sentences>" --week <its week>`: what was done toward the goal that week, why it served the company and what came of it. Plain, for anyone in the company, with no ids, links, paths or routine names; say what is still open when nothing came of it yet.
 <!-- /enterprise -->
 7. **What went wrong today.** `answeredToday` holds today's rows in `{agent_dir}/Answered/`: an idea or offer {human_name} declined, a draft they called not this, a loop dropped because you mishandled it. For each, ask what you would do differently next time, as a rule for that kind of work. When there is one, learn it once, in its field: `brain learn add --field <Field> --claim "<how to act next time>" --source "reflection on <T-nnn, or what happened>" --candidate`. At most one line per outcome; most need none.
+<!-- enterprise -->
+
+   **Projects.** `projects` is the open work no matter holds yet, with the matters already kept in `projects.matters`. A matter here is a project or initiative {human_name} would name if asked what it is working on: it will end and its state moves ("ePRO internationalization", "SOC 2 audit", "Acme rollout"), never a team, a topic, a standing function, one ticket or a step inside a larger project.
+   - `projects.hubs` lists hubs that open tasks name and that are not matters yet, with those tasks. Mark each one that is itself such a project with `brain matters --mark "<its exact title>"`; a topic, a person, a guide or a team's area stays as it is.
+   - `projects.loose` lists open tasks that name no hub. File each one that clearly serves a listed or newly marked matter under it with `brain task T-nnn set --hub "<that matter's exact title>"`. When two or more loose tasks serve one project no matter holds, open it with `brain matters --open "<the project's short name>"` (at most two a night) and file them under it. A task that fits nothing stays loose; never open a matter for a single task.
+<!-- /enterprise -->
 <!-- personal -->
 
    **Calendar.** `calendar.events` lists one-off events coming up that you have not been offered before, with {human_name}'s current matters in `calendar.matters`. For an event that belongs to a listed matter (the flight of a trip, the move-in day of a move), run `brain matters --soon "<matter's exact title>" --date YYYY-MM-DD --what "<what happens, a few words>"`. When the event is the matter's end (the flight home from a trip, the last day of a stay or a multi-day event), add `--until YYYY-MM-DD` with that last day, so the matter retires once it is over. A significant event of theirs that no matter holds (travel, a move, a visit, a medical appointment, an exam, an interview) opens one: the same command with a short name of the matter ("Lisbon trip", not the event's title) and `--open` (at most two a day). Never a routine meeting, a class or someone else's event. Each event is offered once; one you leave is not offered again.
@@ -77,6 +83,6 @@ Only task state fields, Needs you and, from the calendar, matters' Soon and Unti
 No messages: what is decided here shows in the briefing and the app.
 <!-- /personal -->
 <!-- enterprise -->
-Company goals change only through `brain goals`, as above.
+Company goals change only through `brain goals`, and matters and the tasks filed under them only through `brain matters` and `brain task T-nnn set --hub`, as above.
 No messages: what is decided here shows in the app.
 <!-- /enterprise -->
