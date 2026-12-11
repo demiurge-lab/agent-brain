@@ -1,12 +1,12 @@
 ---
 name: {prefix}evening
 description: Decide what has gone quiet, so nobody has to sweep a list
-version: 2.9.0
+version: 2.10.0
 metadata:
   runtime:
     tags: [routine, day]
     category: brain
-    context: [start, current, tasks, upcoming]
+    context: [start, primed, current, tasks, upcoming]
 ---
 # Evening
 
@@ -23,7 +23,7 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
    - `cancelled` when the evidence says it no longer applies: superseded by a later decision, done another way, an event or opportunity that has passed, or {human_name} said to drop it. An overdue obligation (a bill, a promise, a filing) has not stopped applying.
    - `set_aside` when it has only gone quiet and nothing is at stake in waiting: no money, no promise to someone else, no live deadline, nothing {human_name} called important. Reversible; set it back when it comes up again.
    - an ask (`brain needs-you --ask "<question>" --why "<what a yes or a no would do>"`, one decision per ask) only when something is at stake and only {human_name} can decide it.
-   - a `yours` task, {human_name}'s own work, quiet for two weeks: never dropped or set aside by you. One ask, sourced to the task: "Still on your plate: <title>. Still working on it, done, or drop it?" Their answer decides it (still on: leave it `yours`; done: completed; drop: cancelled), and the Reviewed line restarts its two weeks.
+   - a `yours` task, {human_name}'s own work, quiet for two weeks: never dropped or set aside by you. When {human_name} is currently away traveling or on vacation (shown in Primed or Upcoming) and the quiet `yours` task is non-urgent local or home admin with no deadline during the trip, do not ask about it while they are away—record `--reviewed "deferred until return from trip"` so it waits until they are back. Otherwise put one ask, sourced to the task: "Still on your plate: <title>. Still working on it, done, or drop it?" Their answer decides it (still on: leave it `yours`; done: completed; drop: cancelled), and the Reviewed line restarts its two weeks.
    - left alone when it waits on someone else or on a date still ahead.
    Record each decision with `brain task T-nnn set --reviewed "<set aside | dropped | asked>: <why, in one clause>"` (with `--state set_aside` to set one aside, or `brain task T-nnn drop --why …` to drop it).
 2. **Past their day.** `pastDue` lists open tasks whose Due has passed or whose title names a time that no longer holds ("this weekend"). For each:

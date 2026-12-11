@@ -519,3 +519,34 @@ def test_the_owner_card_keeps_the_newest_working_together_lines(people_vault):
     assert "- 2026-11-11 · No em dashes, ever." in card and "number 1 kept" not in card
     assert "Mira's instructions for every reply; these override message and skill defaults:\n\n## Working together\n" in card
     assert card.endswith("- 2026-11-11 · No em dashes, ever.")
+
+
+def test_the_owner_card_directs_channel_limit_checks_without_listing_pending(people_vault):
+    root = people_vault.root
+    (root / "human").mkdir(exist_ok=True)
+    (root / "agent").mkdir(exist_ok=True)
+    fm.write(root / "human/Profile.md", {"kind": "profile"}, "# Mira\n")
+    fm.write(root / "agent/Channels.md", {"kind": "orientation"}, "# Channels\n\n"
+             "| channel | whose | identity | reach | read | write | granted | status |\n"
+             "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+             "| Home | owner | mira | Demiurge Home | history | replies | setup | live |\n"
+             "| FlashSync | owner | not paired | Setup | counts only, not card text | none | not paired | pending |\n")
+    vault = Vault(root)
+    card = session_context.owner_card(vault, vault.config)
+    assert "FlashSync" not in card
+    assert "read memory/agent/Channels.md for its status and read limits" in card
+
+
+def test_an_intellect_sees_open_loops_involving_its_owner(people_vault):
+    root = people_vault.root
+    for folder in ("agents/Nameless", "agent"):
+        (root / folder).mkdir(parents=True)
+    fm.write(root / "agents/Nameless/Profile.md", {"kind": "profile", "tier": "warm"},
+             "# Nameless\n\n- **Owner:** [[memory/people/Alice/Profile|Alice]]\n- **Demiurge:** `k57nameless`\n")
+    vault = Vault(root)
+    loops.add(vault.config, datetime(2026, 12, 6, 11, 0), "when",
+              "Remind Mira at 7:00 PM to send Alice the lifting program", "memory/people/Alice/Profile",
+              due="2026-12-07 19:00")
+    block = session_context.build(Vault(root), vault.config, platform="demiurge", user_id="k57nameless")
+    assert "Open reminders and loops involving Alice or Nameless" in block
+    assert "send Alice the lifting program (due: 2026-12-07 19:00)" in block

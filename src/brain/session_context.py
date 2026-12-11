@@ -121,9 +121,10 @@ def intellect_context(vault: Vault, config: Config, agent: Note, identity: str) 
         if rules := standing(config, owner_profiles[0], owner):
             blocks.append(rules)
         blocks.append(shared_work(vault, config, agent.rel, name, owner_profiles[0].rel))
+        blocks.append(shared_loops(vault, config, name, owner_profiles[0].rel, owner))
     blocks.append(tellable_block(vault, config, owner_profiles[0].rel if len(owner_profiles) == 1 else None,
                                  owner if len(owner_profiles) == 1 else "anyone"))
-    return "\n\n".join(blocks)
+    return "\n\n".join(b for b in blocks if b)
 
 
 def siblings_line(config: Config) -> str:
@@ -190,6 +191,30 @@ def shared_work(vault: Vault, config: Config, agent: str, name: str, owner: str)
     return (f"Open work with {name}, from your records: use it to work together and to answer what this work already "
             f"settles; tell from it only what the access lines above allow.\n\n"
             + truncate_words("\n\n".join(parts), SHARED_WORDS))
+
+
+def shared_loops(vault: Vault, config: Config, name: str, owner_rel: str, owner_name: str) -> str:
+    """Open reminders/loops involving this peer intellect or its owner, so the intellect can accurately report whether a
+    reminder is already scheduled instead of claiming it cannot check its own reminders."""
+    from . import loops
+    allowed = access.resolve(vault, config, owner_rel).subjects
+    if all(allowed[subject].tell == "none" for subject in ("plans", "work", "setup") if subject in allowed):
+        return ""
+    tokens = [name, owner_name, *(owner_name.split()[:1] if owner_name else [])]
+    pattern = re.compile("|".join(r"(?<![\w-])" + re.escape(t) + r"(?![\w-])" for t in tokens if t), re.I)
+    owner_stem = owner_rel.removesuffix(".md")
+    rows = []
+    for item in loops.open_loops(config):
+        hay = " ".join((item.with_, item.text, item.source))
+        if not (pattern.search(hay) or (owner_stem and owner_stem in item.source)):
+            continue
+        due = f" (due: {item.due})" if item.due else ""
+        rows.append(f"- {item.since} · {item.kind} · {item.text}{due}")
+    if not rows:
+        return ""
+    return (f"Open reminders and loops involving {owner_name} or {name} (scheduled/pending, not yet sent while still open):\n"
+            + "\n".join(rows) + f"\nAnswer accurately from this list when {name} asks whether {config.human_name} has been "
+            f"reminded or has a scheduled follow-up; tell only what the access lines above allow.")
 
 
 def lookup_rule(config: Config) -> str:
@@ -309,7 +334,8 @@ def owner_card(vault: Vault, config: Config) -> str:
              for row in registry.live(registry.load(vault))]
     if reach:
         parts.append("What you can reach, from " + config.link(config.agent("Channels.md")) + ": " + "; ".join(reach)[:600]
-                     + ". Anything not listed, you cannot reach from here.")
+                     + ". Anything not listed, you cannot reach from here; before promising an unlisted channel or asking to pair "
+                     + "a connector, read " + config.link(config.agent("Channels.md")) + " for its status and read limits.")
         parts.append(f"Between scheduled passes, watch wakes only for new items a screen judges actionable before the next "
                      f"review. When {config.human_name} says what should or should not interrupt them, add it in their words "
                      f"to {config.link(config.agent('Wake.md'))}, one line each.")
@@ -336,6 +362,8 @@ def owner_messages(config: Config) -> str:
             "on them is part of the answer, even one raised before, and a consequence they will hit (a send that will fail, "
             "a blocker) goes in the reply, not only in a note. About your own work, done means done; asked how long, give a "
             "rough estimate from the pace so far and say it is rough, and promise a time only once the pace is proven. "
+            "A public retail storefront drop code, promo/coupon code, or public event code (such as a holiday sale page code) "
+            "is not a personal password: never refuse it, ask for 1Password, or tell them to rotate it. "
             "Each question, offer or held promise stands alone: one short sentence naming its "
             "subject in their words, never a task title or codename. Why says what led to it and what each answer does; "
             "recommend a choice when there is one.")
