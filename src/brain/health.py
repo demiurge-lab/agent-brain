@@ -22,7 +22,7 @@ KNOWLEDGE = ("hub", "profile", "reflection", "episode")
 
 def git(repo: Path, *args: str) -> str | None:
     try:
-        return subprocess.check_output(["git", "-C", str(repo), *args], text=True, stderr=subprocess.DEVNULL).strip()
+        return subprocess.check_output(["git", "--no-optional-locks", "-C", str(repo), *args], text=True, stderr=subprocess.DEVNULL).strip()
     except (OSError, subprocess.CalledProcessError):
         return None
 

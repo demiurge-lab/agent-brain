@@ -36,6 +36,15 @@ def sh(repo: Path, *args: str) -> str:
     return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
 
 
+def wait_for_index(repo: Path, seconds: float = 15) -> None:
+    """The repository lock keeps the engine's own writers apart; a git run outside it (a person, an agent's terminal)
+    can still hold the index for a moment, so a write waits for that to pass before it starts."""
+    lock = repo / ".git" / "index.lock"
+    deadline = time.monotonic() + seconds
+    while lock.exists() and time.monotonic() < deadline:
+        time.sleep(0.2)
+
+
 def commit(root: Path, message: str, paths: list[str] | None = None, *, locked: bool = False) -> str:
     """Stage and commit under the repository lock: the given paths, or else the agent's notes and session context.
     Only those paths are committed; anything else already staged stays staged. Returns the short SHA, or '' when there
@@ -49,6 +58,7 @@ def commit(root: Path, message: str, paths: list[str] | None = None, *, locked: 
         context = [".context.md"] if (repo / ".context.md").exists() else []   # a fresh vault has none until compiled
         spec = [tree, f":(exclude){tree}/.brain", *context]
     with nullcontext() if locked else repo_lock(config):   # locked: the caller holds the repository lock
+        wait_for_index(repo)
         sh(repo, "add", "-A", "--", *spec)
         staged = [name for name in sh(repo, "diff", "--cached", "--name-only", "--no-renames", "-z", "--", *spec).split("\0") if name]
         if not staged:
@@ -74,6 +84,7 @@ def _pull(repo: Path, suffix: str = "") -> None:
     person's edit (the agent pushes only from here), and a person's edit is never overwritten. The agent's side of each
     clashing hunk is dropped and recorded, so nothing is lost. Anything else (no credentials, no network) is git's own
     error, already printed, and is said as such."""
+    wait_for_index(repo)
     try:
         sh(repo, "pull", "--rebase", "--autostash", "-q", "origin", "main")
         return

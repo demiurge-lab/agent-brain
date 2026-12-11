@@ -382,7 +382,7 @@ def agent_email(config: Config) -> str:
 
 def _git(config: Config, *args: str) -> str:
     try:
-        return subprocess.check_output(["git", "-C", str(config.repo), *args], text=True, stderr=subprocess.DEVNULL)
+        return subprocess.check_output(["git", "--no-optional-locks", "-C", str(config.repo), *args], text=True, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.CalledProcessError):
         return ""
 
