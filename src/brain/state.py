@@ -415,7 +415,7 @@ def build(config: Config, today: date) -> dict:
     open_ideas = [{**asdict(item), "source": source, "hub": _matter(source, matters)}
                   for item in ideas.items(config, today) if (source := _source(vault, item.source)) is not None]
     version = health.git(config.vault_path, "rev-parse", "--short", "HEAD")
-    if version and health.git(config.vault_path, "--no-optional-locks", "status", "--porcelain"):
+    if version and health.git(config.vault_path, "status", "--porcelain"):
         version += "+dirty"
     return {"schema": 3, "engine": _engine(), "edition": config.edition, "version": version, "tasks": task_entries, "hubs": hubs,
             "goals": _goals(vault, task_entries),
