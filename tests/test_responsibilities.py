@@ -340,7 +340,9 @@ def test_add_from_stdin_sync_and_existing_folder_refusal(vault, monkeypatch, cap
             "--script", "scripts/check.py", "--prompt", "Count them.", "--delivers", "A healthy flock", "--body", "-",
             "--vault", str(vault)]
     cli.main(args)
-    assert "added routine chicken-alerts" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "added routine chicken-alerts" in out
+    assert "runs once within a minute" in out and "start no task for it" in out
     path = vault / "Responsibilities/chicken-alerts/RESPONSIBILITY.md"
     data, body = fm.read(path)
     assert data == {"version": 1, "title": "Chicken alerts", "asked_by": "Owner, in Home", "delivers": "A healthy flock",

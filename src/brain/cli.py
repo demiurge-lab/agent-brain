@@ -315,6 +315,7 @@ def cmd_responsibility(a):
             target.parent.mkdir(parents=True)
             fm.write(target, data, body)
         print(target)
+        print("It runs once within a minute, then on its schedule: that run is its first pass, so start no task for it.")
         for change in responsibilities.sync(Vault(a.config.vault_path)):
             print(change)
     except (OSError, ValueError, RuntimeError) as error:
