@@ -546,6 +546,38 @@ def test_the_owner_sets_a_matter_aside(owner, capsys, what, as_json):
     assert matters.phase(kept, TODAY + timedelta(days=2), False) == "fading"
 
 
+def test_a_matter_learns_its_finish_line_and_retires_once_done(owner, capsys):
+    vault = str(owner.vault_path)
+    cli.main(["matters", "--vault", vault, "--open", "Chargerless bands", "--what", "refund requested"])
+    capsys.readouterr()
+    cli.main(["matters", "--vault", vault, "--finish", "chargerless bands", "--what", "the $468 refund lands"])
+    assert capsys.readouterr().out == "Chargerless bands.md: finishes when · the $468 refund lands\n"
+    kept = matters.state(fm.read(owner.vault_path / "Chargerless bands.md")[1], TODAY)
+    assert kept["finish"] == {"date": TODAY.isoformat(), "text": "the $468 refund lands"}
+    assert matters.phase(kept, TODAY, False) == "current"
+
+    cli.main(["matters", "--vault", vault, "--done", "Chargerless bands", "--what", "Refunded $468", "--json"])
+    assert json.loads(capsys.readouterr().out) == {"source": "Chargerless bands.md", "done": "Refunded $468"}
+    kept = matters.state(fm.read(owner.vault_path / "Chargerless bands.md")[1], TODAY)
+    assert kept.get("finish") is None and kept["now"] is None
+    assert kept["done"] == kept["last"] == {"date": TODAY.isoformat(), "text": "Refunded $468"}
+    assert matters.phase(kept, TODAY, True) == "current"
+    assert matters.phase(kept, TODAY, False) == "retiring"
+    assert matters.phase(kept, TODAY + timedelta(days=1), False) == "retiring"
+    assert matters.phase(kept, TODAY + timedelta(days=2), False) == "fading"
+
+    talk(owner, "Thanks, it came", [{"name": "Chargerless bands", "now": "refund arrived"}])
+    assert matters.phase(matters.state(fm.read(owner.vault_path / "Chargerless bands.md")[1], TODAY), TODAY, False) == "retiring"
+
+
+@pytest.mark.parametrize("flag", ["--finish", "--done"])
+def test_finish_and_done_need_what(owner, capsys, flag):
+    cli.main(["matters", "--vault", str(owner.vault_path), "--open", "Chargerless bands"])
+    with pytest.raises(SystemExit) as error:
+        cli.main(["matters", "--vault", str(owner.vault_path), flag, "Chargerless bands"])
+    assert "with --what" in str(error.value)
+
+
 @pytest.mark.parametrize("name, data", [("Missing", None), ("Private", {"kind": "hub", "matter": True, "tier": "private"}),
                                       ("Watch", {"kind": "hub", "matter": True, "skill": "brain-watch", "records": "receipts"}),
                                       ("Draft", {"kind": "draft"})])

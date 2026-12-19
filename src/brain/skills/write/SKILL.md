@@ -1,7 +1,7 @@
 ---
 name: {prefix}write
 description: In a conversation, how to write to the vault (tasks and handoffs, asks, loops, ideas, corrections, goals, works, channels); a routine's own skill already has what it writes
-version: 1.2.0
+version: 1.3.0
 metadata:
   runtime:
     tags: [memory, vault]
@@ -63,6 +63,7 @@ The result is held beside the task it serves, or made a draft work in their Libr
 - Propose a merge to {human_name} with the date it will happen. On that date, run `brain matters --merge <source> --into <destination>` unless they say no.
 - Propose a split to {human_name} with the date and the work that would move. On that date, run `brain matters --split <source> --name <new matter> [--tasks T-nnn,T-nnn] [--items id,id]` unless they say no.
 - When {human_name} says to keep a matter, including “keep it” in response to a farewell, run `brain matters --keep <matter>`.
+- When {human_name} says what would close a matter (“I just want the refund”), record it with `brain matters --finish <matter> --what "<what closes it>"`. When they say it is over, or its outcome is in, run `brain matters --done <matter> --what "<the outcome>"` and close the loops it held.
 - Refile an open task under the matter it serves with `brain task T-nnn set --hub <matter>`.
 - Daytime writes are small: a task's state fields, a dated item in CURRENT, a `when` loop when {human_name} says "when X, do Y" (`brain loops --add "<Y>" --kind when --if "<X>" --source <note>`, with `--due DATE` when X is a date, `--hub <matter>` when it is about one of `brain matters`). When {human_name} confirms sending a cancellation, notice, or refund request that requires written confirmation before a billing or notice cutoff, close any send reminder and open a new `when` loop watching synced mail for that written confirmation with a fallback `--due` date ahead of the cutoff, and confirm in one line. Loop text is what {human_name} reads in Holding: what you'll do, in their words and addressed to them when it is for them ("I'll send you the fare when it drops"), never ids or standing rules. Hubs, profiles, tiers and views belong to the night. A fact or plan someone states is kept by day as a line in that day's `Conversations/<date> Noted.md` (the after-conversation record also writes it), never in the profile or hub it is about. A thing made for {human_name} that no task or work owns goes under `{agent_dir}/Prepared/` as `kind: draft`, `tier: warm`, with `hub: [[<matter>]]` when it serves one of `brain matters`, an `index_line` and a wikilink from the note it serves. A dated record of a request or decision is a note under `Conversations/` with `kind: conversation` and `tier: cold`.
 - Your own proposals, offers and inferred finish lines stay proposals until {human_name} states them; their latest word on their own facts and choices replaces what you wrote. Name a risk once, then do it or decline that one act; never ask for proof of their own statements.

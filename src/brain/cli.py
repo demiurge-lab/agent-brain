@@ -481,6 +481,26 @@ def cmd_matters(args):
         raise SystemExit("with --soon, pass --open without a name; --soon names the matter")
     if args.aside is not None and args.open is not None:
         raise SystemExit("use either --open or --aside")
+    if args.finish is not None or args.done is not None:
+        name = args.finish if args.finish is not None else args.done
+        if args.open is not None or not (args.what or "").strip():
+            raise SystemExit(f"use --{'finish' if args.finish is not None else 'done'} NAME with --what, without --open")
+        try:
+            with vault_lock(args.config):
+                source = matters.find(Vault(args.config.vault_path), name)
+                if source is None:
+                    raise ValueError(f"no matter named {name!r}")
+                if args.finish is not None:
+                    matters.write(args.config, source, today, finish=args.what)
+                    result, message = {"finish": args.what}, f"finishes when · {args.what}"
+                else:
+                    matters.write(args.config, source, today, last=args.what, done=args.what, drop=("now", "soon", "finish"))
+                    result, message = {"done": args.what}, f"done · {args.what}; it leaves the desk tomorrow once nothing on it is open"
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            sys.exit(1)
+        print(json.dumps({"source": source, **result}, ensure_ascii=False, indent=2) if args.json else f"{source}: {message}")
+        return
     if args.mark is not None:
         if args.open is not None:
             raise SystemExit("use either --open or --mark")
@@ -2308,6 +2328,8 @@ def main(argv=None):
     mode = s.add_mutually_exclusive_group()
     mode.add_argument("--soon", metavar="MATTER", help="set this matter's Soon: its exact title, or a new name with --open")
     mode.add_argument("--aside", metavar="NAME", help="set an existing matter aside; --what gives the reason")
+    mode.add_argument("--finish", metavar="NAME", help="say what will close this matter, once the owner has said it; --what")
+    mode.add_argument("--done", metavar="NAME", help="close this matter now that its outcome is in; --what gives the outcome")
     mode.add_argument("--merge", metavar="NAME", help="merge this matter into an existing one named with --into")
     mode.add_argument("--split", metavar="NAME", help="split selected work from this matter into a new one named with --name")
     mode.add_argument("--keep", metavar="NAME", help="keep a matter current until the owner sets it aside")
