@@ -1,7 +1,8 @@
 """A matter is something going on in the owner's life, kept as a hub marked `matter: true`. Its `## Now` section
 keeps where it stands (`**Now:** <text> · <date>`), the next dated thing and the latest thing that happened
 (`**Soon:**` and `**Last:**`, each `<date> · <text>`), the last day it runs (`**Until:** <date>`) when it has an end,
-and an `**Aside:**` when the owner set it aside. See
+an `**Aside:**` when the owner set it aside, a `**Finish:**` saying what will close it once that is known, and a
+`**Done:**` with its outcome once it closed. See
 docs/matters.md in the demiurge repo."""
 import json
 import re
@@ -18,7 +19,7 @@ FAREWELL = timedelta(days=2)
 RETIRING = timedelta(days=1)  # how long a matter that ended stays on the desk, at its edge, before it fades
 FAREWELL_TEXT = "I’m putting this matter away on {}. Say “keep it” to keep it here."
 
-LINE = re.compile(r"^[ \t]*-[ \t]+\*\*(Now|Soon|Until|Last|Aside):\*\*[ \t]*(.+?)[ \t]*$", re.M | re.I)
+LINE = re.compile(r"^[ \t]*-[ \t]+\*\*(Now|Soon|Until|Last|Aside|Finish|Done):\*\*[ \t]*(.+?)[ \t]*$", re.M | re.I)
 DATE = r"(\d{4}-\d{2}-\d{2})"
 
 
@@ -63,15 +64,16 @@ def state(body: str, today: date, data: dict | None = None) -> dict:
 def phase(kept: dict, today: date, open_work: bool, *, data: dict | None = None) -> str:
     """current: work moving on it or waiting on the owner, or something happened lately (a past Soon counts as having
     happened);
-    retiring: it ended, its Until passed or the owner set it aside, and nothing is open; it stays RETIRING past the
-    end, or past the last thing said about it since, so the owner sees it go;
+    retiring: it ended, its Until passed, it was marked done or the owner set it aside, and nothing is open; it stays
+    RETIRING past the end, or past the last thing said about it since, so the owner sees it go;
     soon: a Soon within AHEAD; else fading, which the app does not show."""
     recent = [kept[key]["date"] for key in ("now", "last", "soon") if kept[key]]
     data = data or {}
     if data.get("merged_into"):
         return "fading"
-    if kept.get("aside") and not open_work and all(when <= kept["aside"]["date"] for when in recent):
-        return _retiring(kept["aside"]["date"], today)
+    for end in ("done", "aside"):
+        if kept.get(end) and not open_work and all(when <= kept[end]["date"] for when in recent):
+            return _retiring(kept[end]["date"], today)
     farewell = data.get("farewell")
     if farewell and _latest_touch(kept) <= str(farewell) and today < date.fromisoformat(str(farewell)) + FAREWELL:
         return "current"
@@ -239,7 +241,8 @@ def _within(vault, name: str) -> str | None:
 
 
 def write(config, source: str, today: date, *, now: str | None = None, last: str | None = None,
-          soon: tuple[str, str] | None = None, until: str | None = None, aside: str | None = None, drop: tuple[str, ...] = (),
+          soon: tuple[str, str] | None = None, until: str | None = None, aside: str | None = None,
+          finish: str | None = None, done: str | None = None, drop: tuple[str, ...] = (),
           fields: dict | None = None):
     """Rewrite the hub's `## Now` lines that are given, keeping the others but those in `drop`; the section goes after
     the title when the hub has none. The caller holds the vault lock."""
@@ -255,12 +258,14 @@ def write(config, source: str, today: date, *, now: str | None = None, last: str
     span = fm.section(body, "Now")
     lines = {key: f"- **{key.title()}:** {value}" for key, value in (
         ("now", now and f"{_flat(now)} · {today.isoformat()}"), ("soon", soon and f"{soon[0]} · {_flat(soon[1])}"),
-        ("until", until), ("last", last and f"{today.isoformat()} · {_flat(last)}"), ("aside", aside and f"{today.isoformat()} · {_flat(aside)}"))
+        ("until", until), ("finish", finish and f"{today.isoformat()} · {_flat(finish)}"),
+        ("last", last and f"{today.isoformat()} · {_flat(last)}"), ("aside", aside and f"{today.isoformat()} · {_flat(aside)}"),
+        ("done", done and f"{today.isoformat()} · {_flat(done)}"))
         if value}
     for kept in LINE.finditer(body[span[0]:span[1]]) if span else []:
         if kept[1].lower() not in drop:
             lines.setdefault(kept[1].lower(), kept[0].strip())
-    section = "\n" + "\n".join(lines[key] for key in ("now", "soon", "until", "last", "aside") if key in lines) + "\n"
+    section = "\n" + "\n".join(lines[key] for key in ("now", "soon", "until", "finish", "last", "aside", "done") if key in lines) + "\n"
     if span:
         rest = body[span[1]:]
         body = body[:span[0]] + section + ("\n" + rest if rest else "")
@@ -375,7 +380,7 @@ def open_(config, name: str, today: date, what: str | None = None) -> tuple[str,
         if "matter_id" not in data:
             fm.write(path, {**data, "matter_id": "m-" + secrets.token_hex(4)}, body)
         if phase(state(body, today, data), today, False, data=data) in ("retiring", "fading"):
-            write(config, source, today, now=what, last="brought back by the owner", drop=("aside", "until"))
+            write(config, source, today, now=what, last="brought back by the owner", drop=("aside", "done", "until"))
             return source, "revived"
         return source, "kept"
     if source := _unmarked_hub_titled(vault, name):
@@ -388,7 +393,7 @@ def open_(config, name: str, today: date, what: str | None = None) -> tuple[str,
 
 
 def keep(config, source: str, today: date) -> None:
-    write(config, source, today, drop=("aside",), fields={"kept": True})
+    write(config, source, today, drop=("aside", "done"), fields={"kept": True})
 
 
 def _linked_work(vault, source: str) -> dict:
@@ -449,7 +454,7 @@ def merge(config, vault, source: str, target: str, today: date) -> dict:
             task.body = tasks._replace_field(task.body, "hub", tasks._field_value(config, "hub", target.removesuffix(".md")))
             tasks.save_task(config, task, today)
             moved["tasks"].append(task.tid)
-    write(config, target, today, last=f"merged with {origin.stem}", drop=("aside",), fields={"matter_id": target_id})
+    write(config, target, today, last=f"merged with {origin.stem}", drop=("aside", "done"), fields={"matter_id": target_id})
     write(config, source, today, aside=f"merged into {destination.stem}", drop=("now", "soon"),
           fields={"matter_id": origin_id, "merged_into": target_id})
     return {"into": target_id, "absorbed": origin_id, "moved": moved}
