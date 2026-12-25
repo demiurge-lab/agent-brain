@@ -116,6 +116,15 @@ def test_every_routine_that_messages_the_owner_carries_one_owner_message_policy(
     assert "## Messages to" not in install.render_skill(config, "recall")   # owner sessions carry the short version
 
 
+def test_an_owner_ask_covers_its_errand_done_as_errands_says(vault):
+    config = Config.load(vault)
+    assert config.human_errands == str(Path(config.human_profile).parent / "Errands.md")
+    assert config.human_errands in config.orientation and config.human_errands not in config.context_sources
+    worker, write = install.render_skill(config, "continue"), install.render_skill(config, "write")
+    assert f"done as `{config.human_errands}` says" in worker and "{human_errands}" not in worker
+    assert "never send an approval card for what they just asked" in write
+
+
 def test_install_scripts_copies_executable_package_resources(tmp_path, monkeypatch, capsys):
     home = tmp_path / "agent-home"
     monkeypatch.setenv("AGENT_HOME", str(home))
