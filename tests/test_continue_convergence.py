@@ -405,6 +405,19 @@ def test_legacy_task_sourced_answer_is_available_without_rewriting_records(worke
     assert path.read_text() == text
 
 
+def test_the_agents_own_task_edit_in_a_conversation_is_not_the_owners_words(worker, capsys, monkeypatch):
+    config, clock = worker
+    count(config, capsys, clock)
+    clock[0] += timedelta(minutes=5)
+    monkeypatch.setenv("DEMIURGE_CONVERSATION", "demiurge:home")
+    monkeypatch.delenv("DEMIURGE_TASK", raising=False)
+    brain_cli.main(["task", "T-001", "set", "--next", "Use run_with_secrets for the login", "--vault", str(config.vault_path)])
+    capsys.readouterr()
+    text = cli(config, capsys, "T-001")
+    assert "wrote about this task" not in text
+    assert 'since the last chunk, the task was updated: "Use run_with_secrets for the login"' in text
+
+
 def test_circling_keeps_a_generic_ask(worker, capsys):
     config, _ = worker
     verdict(config, capsys, "circling", "drifting", "--ask", "Do you approve the proposed action?")
