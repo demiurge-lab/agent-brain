@@ -135,7 +135,8 @@ def engaged_at(config: Config) -> dict[str, str]:
         return {}
 
 
-def mark_engaged(config: Config, tid: str, instruction: str | None = None, by: str | None = None) -> bool:
+def mark_engaged(config: Config, tid: str, instruction: str | None = None, by: str | None = None,
+                 quoted: bool = True) -> bool:
     """The owner engaged: restore the budget and the regular pace, forget the quiet chunks and restart the direction
     check; the caller holds the vault lock. A task's budget follows its own owner's engagement: in an organisation,
     someone else (`by`) asking about it is interest, not the owner steering it, and nothing is written."""
@@ -162,7 +163,7 @@ def mark_engaged(config: Config, tid: str, instruction: str | None = None, by: s
         row.pop("budget_cap", None)
         row["quiet"] = 0
         if instruction:
-            row["instruction"] = {"at": config.local().isoformat(), "text": instruction}
+            row["instruction"] = {"at": config.local().isoformat(), "text": instruction, **({} if quoted else {"quoted": False})}
     return True
 
 
@@ -401,7 +402,8 @@ def instructions(config: Config, task: tasks.Task, earlier: list[dict] | None = 
         parts.append(f"When the last chunk was counted: {row['notice']}.")
     said = row.get("instruction") or {}
     if said.get("text") and said.get("at", "") > row.get("at", ""):
-        parts.append(f"{config.human_name} wrote about this task after the last chunk: \"{said['text']}\"")
+        parts.append(f"{config.human_name} wrote about this task after the last chunk: \"{said['text']}\"" if said.get("quoted", True)
+                     else f"In a conversation with {config.human_name} since the last chunk, the task was updated: \"{said['text']}\"")
     entries = tasks.all_tasks(config) if entries is None else entries
     if block := taken_off(config, task, entries):
         parts.append(block)

@@ -1492,7 +1492,8 @@ def cmd_task(args):
             if in_conversation():
                 from . import continuation
                 continuation.mark_engaged(args.config, task.tid, args.source if args.tid == "new" else
-                                          args.next or args.delivers or args.status or args.why, speaker())
+                                          args.next or args.delivers or args.status or args.why, speaker(),
+                                          quoted=args.tid == "new")
     except ValueError as error:
         print(error, file=sys.stderr)
         sys.exit(1)
