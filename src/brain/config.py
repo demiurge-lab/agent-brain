@@ -255,9 +255,14 @@ class Config:
         return (Path(self.human_profile).parent / "Tellable.md").as_posix()
 
     @property
+    def human_errands(self) -> str:
+        """How the owner wants everyday things done in their name, beside their profile: addresses, accounts, paying."""
+        return (Path(self.human_profile).parent / "Errands.md").as_posix()
+
+    @property
     def orientation(self) -> set[str]:
         return {"START.md", "CURRENT.md", self.human_goals, self.human_portrait, self.human_tellable,
-                f"{self.runtime_dir}/README.md", *(self.agent(name) for name in
+                self.human_errands, f"{self.runtime_dir}/README.md", *(self.agent(name) for name in
                 ("SOUL.md", "Tasks.md", "Channels.md", "Wake.md", "Ideas.md", "Owners.md", "Consults.md",
                  "Memory Spec.md", "Retrieval Checks.md"))}
 
@@ -302,4 +307,5 @@ class Config:
                 ("vault", "agent_dir", "people_dir", "agents_dir", "human_profile",
                  "sources_dir", "runtime_dir", "human_name", "agent_name")} | {"prefix": self.skill_prefix, "human_goals": self.human_goals,
                                                                        "human_portrait": self.human_portrait,
-                                                                       "human_tellable": self.human_tellable}
+                                                                       "human_tellable": self.human_tellable,
+                                                                       "human_errands": self.human_errands}
