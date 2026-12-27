@@ -486,10 +486,11 @@ def test_default_chains_have_installed_skills_and_valid_predecessors(vault, edit
         assert not routines[name].agent and routines[name].script == name.replace("session-export", "export-sessions") + ".sh"
     assert not {"sleep2", "rem", "continue", "continue-daily"} & routines.keys()
     assert routines["people"].skills == ["own-people"]
+    assert "prime" not in routines
     if edition == "personal":
-        assert routines["prime"].after == "improve"
+        assert routines["morning"].cron and "improve" not in routines
     else:
-        assert not {"prime", "morning"} & routines.keys()
+        assert routines["improve"].cron and "morning" not in routines
     schedule.save(config, routines)
     assert schedule.problems(config) == []
     assert schedule.load(config) == routines

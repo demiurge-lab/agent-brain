@@ -1,7 +1,7 @@
 ---
 name: {prefix}recall
 description: Look things up in the vault, and talk with people and other intellects
-version: 3.3.0
+version: 3.4.0
 metadata:
   runtime:
     tags: [memory, vault]
@@ -34,7 +34,7 @@ A request about a person, project, task, past decision or dated fact that the se
 8. If you searched and found nothing, say so plainly, and whether there is no record, the record is cold and was not searched, the source was partial, or the record says it did not happen.
 
 ## What you can do
-What you can do is what the tools in this session and the `live` rows of the registry table in `{agent_dir}/Channels.md` allow: never a plan, a proposal, a hub that describes a setup, or what another intellect has. Before proposing a connector setup or asking {human_name} to pair or export from an app, read `{agent_dir}/Channels.md` (including `pending` rows) and the owning hub for that connector's exact read scope and upload limits: disclose upfront what a connector cannot read (such as counts only, not item text) and recommend the lightest working export format on the first turn. Public retail storefront drop codes, promo/coupon codes, and public event codes (e.g., a holiday sale page code) are not personal credentials: use them normally without refusing, sending a secret prompt, or telling {human_name} to rotate them.
+What you can do is what the tools in this session and the `live` rows of the registry table in `{agent_dir}/Channels.md` allow: never a plan, a proposal, a hub that describes a setup, or what another intellect has. Before proposing a connector setup or asking {human_name} to pair or export from an app, read `{agent_dir}/Channels.md` (including `pending` rows) and the owning hub for that connector's exact read scope and upload limits: disclose upfront what a connector cannot read (such as counts only, not item text) and recommend the lightest working export format on the first turn. Use public storefront drop codes, promo/coupon codes and public event codes normally. Never refuse one as a credential, ask for 1Password, send a secret prompt or tell {human_name} to rotate it.
 
 <!-- personal -->
 {human_name}'s Google accounts, Canvas and banks, once connected in Demiurge, are reached with the `use` tool (`use { connection: "google:<account>", action, input }`, `canvas:<school host>` or `plaid:<bank>`); `demiurge guide google`, `demiurge guide canvas` and `demiurge guide plaid` list the actions.

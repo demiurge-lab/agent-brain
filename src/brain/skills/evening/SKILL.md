@@ -1,7 +1,7 @@
 ---
 name: {prefix}evening
 description: Decide what has gone quiet, so nobody has to sweep a list
-version: 2.11.0
+version: 2.13.0
 metadata:
   runtime:
     tags: [routine, day]
@@ -32,14 +32,11 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
    - when the day was the point (an event or a chance that has passed), drop it with `--why`. Otherwise move `--due` to the next day the evidence supports, or `--clear due` when nothing names one; a `yours` task's next day is {human_name}'s to name, so ask once, as in quiet tasks.
    Record each decision with `--reviewed "past due: <why, in one clause>"`.
 3. **Quiet asks, and too many.** `staleAsks` lists asks unanswered for three days (a task's ask waits with its task and is never listed), and `overflowAsks` the lowest-ranked asks past the five {human_name} sees. Decide each: when it is reversible, take the answer {human_name} would most likely give, act on it, and replace the ask with a `confirm` saying what you did; when it is not, or it was never theirs, remove it and write one dated line on its source note saying why. Never re-ask one.
-4. **Handled in the world.** For each open ask in `openAsks`, check whether a channel or a task changing state shows it answered outside any conversation. For an outcome that can be checked (a share or invitation accepted, a payment made, an email sent, a booking confirmed, a form filed), check it once, through the registry row that would show it (`{agent_dir}/Channels.md`, opened the way the row says: a synced mail folder, a command, a connected account) or the task's own evidence.
-<!-- personal -->
-   Done: `brain needs-you --resolve <id> --because "<the evidence>"`, and when {human_name} did it themselves, one `morning:` line on the source task saying "looks like you handled <it>".
-<!-- /personal -->
 <!-- enterprise -->
+4. **Handled in the world.** For each open ask in `openAsks`, check whether a channel or a task changing state shows it answered outside any conversation. For an outcome that can be checked (a share or invitation accepted, a payment made, an email sent, a booking confirmed, a form filed), check it once, through the registry row that would show it (`{agent_dir}/Channels.md`, opened the way the row says: a synced mail folder, a command, a connected account) or the task's own evidence.
    Done: `brain needs-you --resolve <id> --because "<the evidence>"`.
-<!-- /enterprise -->
    Not checkable, or still not done: leave it.
+<!-- /enterprise -->
 5. **What validate names.** `needsYouProblems`. Fix each:
    - a bullet about the brain itself (a migration, a setup or engine change, a skill): resolve it, with a dated Sleep Log line saying what it recorded;
    - a task waiting on {human_name} with no linked Needs you ask, or a question over its cap: write its question and why (`brain needs-you --ask "<question>" --why "<what a yes or a no would do>"`, one decision per ask). A proposed improvement keeps its Ask and Why lines.
@@ -63,9 +60,8 @@ Everything to decide is in the Script Output above, one JSON from `brain evening
    After each ending, `brain needs-you --confirm "<plain sentence: what you ended and why; the operator can reopen it>"`.
 
    **Goal accounts.** `accounts` lists the active goals with work last week and no account for it. For each, read `brain goals activity G-n --json --weeks 3` and write `brain goals G-n account "<2–4 plain sentences>" --week <its week>`: what was done toward the goal that week, why it served the company and what came of it. Plain, for anyone in the company, with no ids, links, paths or routine names; say what is still open when nothing came of it yet.
-<!-- /enterprise -->
+
 7. **What went wrong today.** `answeredToday` holds today's rows in `{agent_dir}/Answered/`: an idea or offer {human_name} declined, a draft they called not this, a loop dropped because you mishandled it. For each, ask what you would do differently next time, as a rule for that kind of work. When there is one, learn it once, in its field: `brain learn add --field <Field> --claim "<how to act next time>" --source "reflection on <T-nnn, or what happened>" --candidate`. At most one line per outcome; most need none.
-<!-- enterprise -->
 
    **Projects.** `projects` is the open work no matter holds yet, with the matters already kept in `projects.matters`. A matter here is a project or initiative {human_name} would name if asked what it is working on: it will end and its state moves ("ePRO internationalization", "SOC 2 audit", "Acme rollout"), never a team, a topic, a standing function, one ticket or a step inside a larger project.
    - `projects.hubs` lists hubs that open tasks name and that are not matters yet, with those tasks. Mark each one that is itself such a project with `brain matters --mark "<its exact title>"`; a topic, a person, a guide or a team's area stays as it is.

@@ -1688,7 +1688,7 @@ def cmd_continue(args):
                 from . import learned
                 about = " ".join(filter(None, (task.title, task.work, task.delivers, row["next"], task.hub)))
                 for field in learned.matching(args.config, about, strong=False)[:2]:
-                    if text := learned.block(field, 200, candidates=True):
+                    if text := learned.block(field, 200):
                         print("\n" + text)
     except ValueError as error:
         print(error, file=sys.stderr)
@@ -2125,7 +2125,7 @@ def cmd_schedule(args):
                 if args.reset_night:
                     changes = []
                     for name in ("session-export", "attribution", "night-before", "sleep1", "people", "image",
-                                 "night-after", "doctor", "improve", "prime", "morning", "upgrade"):
+                                 "night-after", "doctor", "improve", "morning", "upgrade"):
                         if name not in defaults:
                             continue
                         routine = defaults[name]
@@ -2134,7 +2134,7 @@ def cmd_schedule(args):
                         if routines.get(name) != routine:
                             changes.append(f"{'reset' if name in routines else 'added'} {name}")
                             routines[name] = routine
-                    for name in ("sleep2", "rem", "brain-attribute", "continue", "continue-daily"):
+                    for name in ("sleep2", "rem", "brain-attribute", "continue", "continue-daily", "prime"):
                         if name in routines:
                             del routines[name]
                             changes.append(f"removed {name}")

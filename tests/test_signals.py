@@ -429,13 +429,10 @@ def test_evening_signal_lists_what_the_evening_decides_and_nothing_when_quiet(mo
     tasks.set_fields(config, "T-001", config.today(), state="set_aside")
     assert run(capsys, config, "evening-signal") == ""
     journal.add_ask(config, config.today(), "Keep the Friday call?", "CURRENT.md", why="It clashes with the trip.")
-    signal = json.loads(run(capsys, config, "evening-signal"))
-    assert [ask["text"] for ask in signal["openAsks"]] == ["Keep the Friday call?"] and not signal["staleTasks"]
-    # What was answered today is the evening's to reflect on, even with nothing left to decide.
+    assert run(capsys, config, "evening-signal") == ""
     from brain import needs
     needs.resolve(config, "Keep the Friday call?", "Sam moved the call", config.today())
-    signal = json.loads(run(capsys, config, "evening-signal"))
-    assert not signal["openAsks"] and "Keep the Friday call?" in signal["answeredToday"][0]
+    assert run(capsys, config, "evening-signal") == ""
     past = tasks.new_task(config, "Return the rental", "Sam: \"before the trip\"",
                           values={"due": (config.today() - timedelta(days=1)).isoformat()})
     signal = json.loads(run(capsys, config, "evening-signal"))

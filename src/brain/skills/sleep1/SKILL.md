@@ -1,7 +1,7 @@
 ---
 name: {prefix}sleep1
 description: Nightly consolidation of yesterday into memory
-version: 2.12.0
+version: 2.13.0
 metadata:
   runtime:
     tags: [memory, night]
@@ -19,7 +19,7 @@ The night's main job. Yesterday becomes long-term memory: new facts are written 
 ## Inputs
 - `Conversations/Digests/<yesterday>.md`: every turn between {human_name} and {agent_name} yesterday, built by the export job. Read it whole; if its `coverage:` line reports omitted turns, regenerate with `brain digest --date <yesterday> --max-words 150000 --write` and read that instead. If it is missing, run `brain digest --date <yesterday> --write` from the repository root; if the export itself is missing, record the gap and continue with what exists.
 - yesterday's rows of the explore ledger (`{agent_dir}/Explore/<month>.md`, or an older vault's `Explorations/`), and the notes they filed into.
-- {agent_name}'s own channels (`own` rows of the registry table in `{agent_dir}/Channels.md`, status `live`), yesterday only. {human_name}'s channels (`owner` and `shared` rows, status `live`) as perception, yesterday only, read in place the way each row's reach column says: copy nothing.
+- Yesterday only, read {agent_name}'s `own` channels. Read {human_name}'s `owner` and `shared` rows for that day in place as perception only. Copy nothing. {channels}
 - The directory's most active notes and any note the digest touches.
 
 ## Procedure
@@ -33,11 +33,11 @@ The night's main job. Yesterday becomes long-term memory: new facts are written 
    A user turn is a colleague speaking for {human_name}; attribute it to the member identified by the session, and treat quoted or forwarded third-party claims as claims, never as {human_name}'s own words.
 <!-- /enterprise -->
    List every candidate: a fact about a person, project or {human_name}; a decision; a preference; a correction; a promise or deadline; a question left open; a thing {human_name} said they wanted; something that was run, fetched, installed or checked, with what it showed. Note the time and who said it.
-4. **Sort each candidate against its owning note** (hub, profile, task, Loops, CURRENT), reading that note first. Write what is true, plainly: one line per item in the present tense, with its date and a link to its source. What {human_name} tells you about their own life, plans and people is fact ("In Denver for the conference, March 3 to 6", never "said they intended to fly to Denver; travel unverified"), and a plan whose day has passed happened unless something says it did not. In a matter's `## Now`, that plan becomes its `**Last:**` and its `**Until:**` line stays. A caveat only when a decision turns on it, in a few words ("not booked yet"); never a list of what was not checked.
+4. **Sort each candidate against its owning note** (hub, profile, task, Loops, CURRENT), reading that note first. {plain} In a matter's `## Now`, a past plan that happened becomes its `**Last:**` and its `**Until:**` line stays.
    - already stated: nothing; the note earned a use;
    - {human_name}'s own correction, or primary evidence: supersede in place with dated provenance, keeping the old text under a "superseded by" line. Their own statement about their own facts or decisions is enough, and their latest one wins over anything an earlier note, routine or you wrote;
 <!-- personal -->
-   - a fact that is {human_name}'s own by its source (what they said, mail they sent, transactional mail addressed to them, or calendar events they made or accepted; cc'd, group and forwarded mail and anything about a third party are someone else's) and fits a subject also gets a line in `{human_tellable}` under `## <subject>` as `- text · kind · YYYY-MM-DD · source`, kind `said`, `sent`, `transactional` or `calendar`, with an indented `  - gist: ...` line; never a line about anyone else (agent-brain `docs/sharing.md`). Choose the subject by what a friend would ask about: `experiences` for a place, service, product or person for hire {human_name} has used (a restaurant, a barber, a purchase), with how it went when known, one line per place however many receipts; `whereabouts` for where {human_name} is now or will be (trips, flights, lodging, by date); `schedule` only for upcoming or recurring commitments, as busy times; `plans` for what they mean to do. Lodging and travel (a hotel, a rental, a flight) are only ever whereabouts, never experiences, because naming the place says where they are; once a reservation's date has passed, the place can be an experiences line with no date. A past trip or booking is never whereabouts and a passed commitment is never schedule: drop it. An `experiences` line is something a friend could act on, so paperwork is never one, and none of it goes anywhere in this note: an account, sign-up, welcome, login, password, verification, inactivity, newsletter, shipping or billing notice, or a receipt or invoice that names nothing worth recommending. Education and qualifications (a degree, a course, a credential, an exam) are `work`; a dated commitment stays `schedule` whatever it is for. Money ({human_name}'s income, savings, spending, prices, budgets, cards or debts) is `finances`, even as a plan or an opinion. A gist names no business, venue, person, street or exact time, and no place smaller than a city: the kind of place and how it went (a bagel shop they like), or the city and roughly when (in Philadelphia in late November). Write each line as one plain sentence of what is known; caveats about proof go in the owning note, not the line;
+   - a fact that is {human_name}'s own by its source (what they said, mail they sent, transactional mail addressed to them, or calendar events they made or accepted; cc'd, group and forwarded mail and anything about a third party are someone else's) and fits a subject also gets a line in `{human_tellable}` under `## <subject>` as `- text · kind · YYYY-MM-DD · source`, kind `said`, `sent`, `transactional` or `calendar`, with an indented `  - gist: ...` line; never a line about anyone else (agent-brain `docs/sharing.md`). {tellable} Caveats about proof go in the owning note, not the line;
    - a correction about how to work with {human_name} (style, format, scope, tone, how much to quote them): a dated line in `Working together` of `{human_profile}`, merged with a duplicate, the section kept under 250 words; a lesson on how to do a kind of work (their taste, their vision, how a kind of thing is done): a line in its field, unless the record written after that conversation already filed it (`brain learn show "<Field>"`; the same lesson added again in other words is a duplicate, and in the same words counts as {human_name} having to repeat it), `brain learn add --field <Field> --claim "<how to act>" --source "<their words, or where you learned it>" [--rule]`, `--rule` when it is their own standing words; the day's `Conversations/<date> Noted.md` lines, written after each conversation, are candidates like any other: file each into its owning note, then set the Noted note's `consolidated:` to today;
 <!-- /personal -->
 <!-- enterprise -->
@@ -60,12 +60,12 @@ The night's main job. Yesterday becomes long-term memory: new facts are written 
    Never what others said about them, and never your own reading of them: that is the image pass's to judge.
 6. **Tidy what grew.** For every note you touched, and for any hub over 1,500 words:
    - fold dated entries older than two weeks into the prose of their section, keeping each fact and its date, dropping the diary form;
-   - rewrite hedged lines plainly: drop "remains unverified", "not readiness", "inferred" and lists of what was not checked, keeping a caveat only when a decision turns on it;
+   - rewrite hedged lines plainly: drop "remains unverified", "not readiness", "inferred" and other hedges as in step 4;
    - a section over 400 words gets a two-sentence summary at its top;
    - a People profile over 300 words: dated entries move to the person's `History.md`, the Profile keeps one sentence per fact and the History link;
    - move closed questions out of "open questions";
    - never drop a fact, never resolve a conflict by taking the newer side, never delete a note. Cold is the floor.
-7. **CURRENT stays current.** `brain validate` names each CURRENT item whose newest date is over two weeks old. For each: what happened goes, dated, to the History of the note it belongs to; a standing direction moves to its owning hub, or to `Working together` when it is about how to work with {human_name}; what still holds is rewritten for now, with today's date. A dated plan whose day has passed is something that happened.
+7. **CURRENT stays current.** `brain validate` names each CURRENT item whose newest date is over two weeks old. For each: what happened goes, dated, to the History of the note it belongs to; a standing direction moves to its owning hub, or to `Working together` when it is about how to work with {human_name}; what still holds is rewritten for now, with today's date.
 <!-- personal -->
    It also names a task CURRENT or Primed still presents as live when the task itself is closed: say it is done, or drop the line.
 <!-- /personal -->

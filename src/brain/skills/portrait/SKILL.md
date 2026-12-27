@@ -1,7 +1,7 @@
 ---
 name: {prefix}portrait
 description: The rules of the portrait and its facets, for every pass that writes them
-version: 1.7.0
+version: 1.8.0
 metadata:
   runtime:
     tags: [memory, portrait]
@@ -117,7 +117,7 @@ When a facet is about something narrower than the area its evidence arrives unde
 Before there are facets, sort the portrait once: `brain portrait stamp`, then move every line to the one facet it is about; the portrait compiles itself when the last has moved. Before there is any portrait, create `{human_portrait}` with `kind: orientation`, `pinned: true`, `tier: hot` and the six headings.
 
 ## Caps and ids
-At most eight lines a section, ranked. A facet holds at most forty lines and 1,500 words; a portrait written by hand at most 700 words, links and fields included; the compiled portrait keeps to that itself. Keep every line's `^id`; write a new line without one, then `brain portrait stamp`. When {human_name} answers a line in their app (right, wrong or not this), the engine applies it with `brain portrait mark`; never undo it.
+At most eight lines a section, ranked. A facet holds at most forty lines and 1,500 words; a portrait written by hand at most 700 words, links and fields included; the compiled portrait keeps to that itself. Run `brain portrait stamp` after writing new lines. When {human_name} answers a line in their app (right, wrong or not this), the engine applies it with `brain portrait mark`; never undo it.
 
 ## Promote and retire
 A guess whose offers came back `used` or `liked` twice in `brain reception summary` becomes `seen`; one {human_name} confirmed becomes `said`. A guess whose offer was declined, or that they corrected, moves to History; when they corrected it, their words become a `Not` line. A guess with no new evidence for thirty days moves to History (`brain validate` names it); one sourced to a Seeds note counts its thirty days from that note's date, so a first portrait read from a year of mail keeps its older guesses for {human_name} to answer, as does an After line whose goal was reached, superseded, set aside, refused or converted.

@@ -252,8 +252,6 @@ def is_routine() -> bool:
 
 
 def guard(config: Config, gid: str | None, source: str, parent=None) -> None:
-    """The harness explicitly identifies routines/workers; other sessions are conversations.
-    A worker's follow-up to the task it is running was asked for when that task was: it passes."""
     if gid:
         require_active(config, gid)
     routine = is_routine()
@@ -261,14 +259,6 @@ def guard(config: Config, gid: str | None, source: str, parent=None) -> None:
         goal = next(goal for goal in active(config) if goal.gid == gid)
         if goal.state.get("weight") == "pause":
             raise ValueError(f"{gid} is paused; no unasked work until the person changes its weight")
-    if parent is not None:
-        return
-    if config.edition != "personal" or not routine or gid or re.search(r'["“][^"”\n]+["”]', source):
-        return
-    names = ", ".join(f"{goal.gid} — {goal.title}" for goal in active(config))
-    reason = (f"{config.human_name}'s active goals: {names}. Name one with --goal G-n."
-              if names else f"{config.human_name} has no active goals. Nothing unasked should be made until they have one.")
-    raise ValueError("No goal, no unasked work. " + reason + " Asked work may use --source quoting the owner's actual words.")
 
 
 def _state_path(config: Config):

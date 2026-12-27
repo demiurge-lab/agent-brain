@@ -29,7 +29,7 @@ def sessions_records_path() -> Path:
 
 
 LOCAL_HEADING = re.compile(r"^## Local[ \t]*$", re.M)
-RETIRED_SKILLS = ("rem", "attribute", "sleep2")
+RETIRED_SKILLS = ("rem", "attribute", "sleep2", "prime")
 EDITIONS_LINE = re.compile(r"^\s+editions:\s*\[([^\]]*)\]\s*$", re.M)
 # A part of a skill for one edition only: `<!-- personal -->` … `<!-- /personal -->` on lines of their own.
 EDITION_BLOCK = re.compile(r"^<!-- (personal|enterprise) -->\n(.*?)^<!-- /\1 -->\n", re.M | re.S)
@@ -77,10 +77,14 @@ def render_skill(config: Config, name: str) -> str:
         raise ValueError(f"no such routine: {name}; the package has " + ", ".join(
             sorted(p.name for p in files("brain").joinpath("skills").iterdir() if p.joinpath("SKILL.md").is_file())))
     # The policy goes first so the values after it fill its own placeholders.
-    policy = files("brain").joinpath("templates", "owner-messages.md").read_text(encoding="utf-8")
+    templates = files("brain").joinpath("templates")
+    policy = templates.joinpath("owner-messages.md").read_text(encoding="utf-8")
     values = {"owner_messages": for_edition(policy, config.edition),
-              "organisation": files("brain").joinpath("templates", "organisation.md").read_text(encoding="utf-8").rstrip("\n")
-              } | config.template_values()
+              "organisation": templates.joinpath("organisation.md").read_text(encoding="utf-8").rstrip("\n")}
+    for block in ("voice", "tellable", "channels", "plain"):
+        text = templates.joinpath(f"{block}.md").read_text(encoding="utf-8")
+        values[block] = for_edition(text, config.edition).strip("\n")
+    values.update(config.template_values())
     return render(for_edition(template.read_text(encoding="utf-8"), config.edition), values)
 
 

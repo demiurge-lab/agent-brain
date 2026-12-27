@@ -161,7 +161,7 @@ def test_links_refuse_unknown_reached_and_set_aside(vault, capsys, tmp_path, mon
 
 @pytest.mark.parametrize("mode,kind", [("routine", "task"), ("worker", "task"), ("task", "task"), ("cron", "task"),
                                        ("subagent", "task"), ("routine", "idea")])
-def test_routines_need_a_goal_or_the_owner_quoted(vault, capsys, tmp_path, monkeypatch, mode, kind):
+def test_routines_make_unasked_work_with_or_without_a_goal(vault, capsys, tmp_path, monkeypatch, mode, kind):
     cfg = Config.load(vault)
     goals.new(cfg, "Reading", "Read widely")
     note(vault, "Reading.md", "# Reading", kind="hub")
@@ -176,11 +176,8 @@ def test_routines_need_a_goal_or_the_owner_quoted(vault, capsys, tmp_path, monke
     else:
         monkeypatch.setenv("BRAIN_SPEAKER", mode + ":run")
     args = ("task", "new", "Find books") if kind == "task" else ("ideas", "--add", "Find books")
-    with pytest.raises(SystemExit) as error:
-        run(vault, capsys, *args, "--source", "Reading")
-    message = str(error.value) + capsys.readouterr().err
-    assert "No goal, no unasked work" in message and "G-1 — Reading" in message
-    run(vault, capsys, *args, "--source", "Reading", "--goal", "G-1")
+    run(vault, capsys, *args, "--source", "Reading")
+    run(vault, capsys, *args[:-1], "Find more books", "--source", "Reading", "--goal", "G-1")
     # Owner-asked work in a worker/routine is allowed without a goal.
     if kind == "task":
         run(vault, capsys, "task", "new", "Owner request", "--source", '"Please find books"')
@@ -188,14 +185,11 @@ def test_routines_need_a_goal_or_the_owner_quoted(vault, capsys, tmp_path, monke
         run(vault, capsys, "ideas", "--add", "Owner request", "--source", '"Please suggest books"')
 
 
-def test_no_active_goals_and_conversation_unaffected(vault, capsys, tmp_path, monkeypatch):
+def test_unasked_work_needs_no_active_goal(vault, capsys, tmp_path, monkeypatch):
     monkeypatch.setenv("AGENT_HOME", str(tmp_path))
     monkeypatch.setenv("BRAIN_RUN", "routine")
-    for args in (("task", "new", "Surprise"), ("ideas", "--add", "Surprise")):
-        with pytest.raises(SystemExit) as error:
-            run(vault, capsys, *args, "--source", "Some note")
-        message = str(error.value) + capsys.readouterr().err
-        assert "has no active goals" in message and "Nothing unasked should be made" in message
+    assert "created" in run(vault, capsys, "task", "new", "Surprise", "--source", "Some note")
+    assert "added idea" in run(vault, capsys, "ideas", "--add", "Surprise", "--source", "Some note")
     monkeypatch.delenv("BRAIN_RUN")  # AGENT_HOME alone is a conversation.
     assert "created" in run(vault, capsys, "task", "new", "Requested work", "--source", "Please do this")
     assert "added idea" in run(vault, capsys, "ideas", "--add", "Requested idea", "--source", "Conversation")
@@ -309,8 +303,8 @@ def test_a_workers_follow_up_inherits_the_task_it_works_on(vault, capsys, monkey
     run(vault, capsys, "task", "new", "Buy a chain", "--source", "Fix the bike")
     assert created("Buy a chain").goal is None
     monkeypatch.setenv("DEMIURGE_TASK", "T-999")
-    with pytest.raises(SystemExit):
-        run(vault, capsys, "task", "new", "Unrelated", "--source", "Some note")
+    run(vault, capsys, "task", "new", "Unrelated", "--source", "Some note")
+    assert created("Unrelated").goal is None
     monkeypatch.setenv("DEMIURGE_TASK", created("Reading list").tid)
     goals.change(cfg, "G-1", "reached", why="Done for now")
     assert tasks.new_task(cfg, "Order more books", "Reading list").goal is None

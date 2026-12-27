@@ -81,8 +81,10 @@ def test_records_prompt_resolves_from_repository_cwd(config, layout):
     routine = responsibilities.derive(config, entry)["housekeeping"]
     records = os.path.relpath(install.records_path() / "housekeeping", config.repo)
     hub = path.relative_to(config.repo).as_posix()
-    assert routine.prompt == (f"Your responsibility Housekeeping: read {hub} and do what it says. "
-                              f"Its state between runs lives in {records}.")
+    assert routine.prompt == (f"Your responsibility Housekeeping: read {hub} and do it. "
+                              f"Its state between runs lives in {records}. "
+                              "What your owner asked for decides; the method is how the work is done well, never a condition that "
+                              "holds it back: when a step can't be done as written, deliver the best you can and say what is missing.")
     assert (config.repo / records).resolve() == install.records_path() / "housekeeping"
     assert not validate.responsibilities(Vault(config.vault_path))
 

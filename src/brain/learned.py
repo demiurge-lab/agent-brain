@@ -380,14 +380,11 @@ def matching(config: Config, text: str, *, strong: bool) -> list[Note]:
     return [note for _, _, note in sorted(scored, key=lambda item: (item[0], item[1]), reverse=True)]
 
 
-def block(note: Note, words: int, *, candidates: bool) -> str:
-    """A field's lessons within `words`: rules first, then the newest others; your own candidates only when asked for,
-    marked as yours."""
-    rules = [line for line in note.lines if line.status == "rule"]
-    others = [line for line in reversed(note.lines) if line.status == "active" or candidates and line.status == "candidate"]
-    out = [f"How to do {note.field} work, from what you have learned (`brain learn show \"{note.field}\"`):"]
-    for line in rules + others:
-        text = f"- {line.claim}" + (" (your conclusion, unconfirmed)" if line.status == "candidate" else "")
+def block(note: Note, words: int) -> str:
+    said = [line for line in reversed(note.lines) if line.status != "candidate" and "(reflection" not in line.text]
+    out = [f"What they have said about {note.field} work: read it for what they are after, not as a checklist (`brain learn show \"{note.field}\"`):"]
+    for line in said:
+        text = f"- {STATUS.sub('', line.text).rstrip()}"
         if len(" ".join(out + [text]).split()) <= words:
             out.append(text)
     return "\n".join(out) if len(out) > 1 else ""

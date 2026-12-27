@@ -236,8 +236,6 @@ def save(config: Config, routines: dict[str, Routine]) -> None:
 
 
 def defaults(config: Config) -> dict[str, Routine]:
-    """The routines an intellect of this edition starts with: the night's memory passes and the work routines for every
-    edition, and the owner's day (prime, the morning briefing) for a personal one. Times are the owner's zone."""
     p = config.skill_prefix
     routines = {
         "session-export": Routine(cron="30 0 * * *", prompt="", script="export-sessions.sh", agent=False),
@@ -250,7 +248,6 @@ def defaults(config: Config) -> dict[str, Routine]:
         "night-after": Routine(after="image", prompt="", script="night-after.sh", agent=False),
         "doctor": Routine(after="night-after", skills=[f"{p}doctor"], prompt="Run the doctor.", script="doctor-signal.sh"),
         "context-refresh": Routine(cron="15 * * * *", prompt="", script="refresh.sh", agent=False),
-        "improve": Routine(cron="0 7 * * *", skills=[f"{p}improve"], prompt="Run Improve."),
         "upgrade": Routine(cron="0 9 * * *", prompt="", script="upgrade.sh", agent=False),
         "watch": Routine(cron="*/15 6-22 * * *", skills=[f"{p}watch"], deliver="demiurge", monitor="watch-signal.sh"),
         "explore": Routine(cron="30 8-18/2 * * *", skills=[f"{p}explore"], prompt="Run the explore pass.", deliver="demiurge",
@@ -258,9 +255,10 @@ def defaults(config: Config) -> dict[str, Routine]:
         "evening": Routine(cron="0 20 * * *", skills=[f"{p}evening"], prompt="Run the evening review.",
                            script="evening-signal.sh"),
     }
+    if config.edition == "enterprise":
+        routines["improve"] = Routine(cron="0 7 * * *", skills=[f"{p}improve"], prompt="Run Improve.")
     if config.edition == "personal":
         routines |= {
-            "prime": Routine(after="improve", skills=[f"{p}prime"]),
             "morning": Routine(cron="0 8 * * *", skills=[f"{p}morning"], prompt="Run the morning briefing.", deliver="demiurge"),
         }
     return routines
