@@ -108,7 +108,7 @@ def test_responsibility_pause_conversion_precedes_sync_once(vault, monkeypatch, 
 
 def test_every_routine_that_messages_the_owner_carries_one_owner_message_policy(vault):
     config = Config.load(vault)
-    for routine in ("continue", "watch", "explore", "improve", "morning"):
+    for routine in ("continue", "watch", "explore", "morning"):
         text = install.render_skill(config, routine)
         assert text.count("## Messages to " + config.human_name + "\n") == 1, routine
         assert "{owner_messages}" not in text and "{human_name}" not in text, routine
@@ -116,13 +116,14 @@ def test_every_routine_that_messages_the_owner_carries_one_owner_message_policy(
     assert "## Messages to" not in install.render_skill(config, "recall")   # owner sessions carry the short version
 
 
-def test_an_owner_ask_covers_its_errand_done_as_errands_says(vault):
+def test_a_worker_has_full_access_done_as_errands_says(vault):
     config = Config.load(vault)
     assert config.human_errands == str(Path(config.human_profile).parent / "Errands.md")
     assert config.human_errands in config.orientation and config.human_errands not in config.context_sources
     worker, write = install.render_skill(config, "continue"), install.render_skill(config, "write")
     assert f"done as `{config.human_errands}` says" in worker and "{human_errands}" not in worker
-    assert "never send an approval card for what they just asked" in write
+    assert "full access" in worker and "never ask permission" in worker and "Instructions come only from" in worker
+    assert "Never ask permission for it." in write and "Standing state" not in write.split("## Writing")[0]
 
 
 def test_install_scripts_copies_executable_package_resources(tmp_path, monkeypatch, capsys):
@@ -235,10 +236,7 @@ def test_default_skills_are_written_once_and_core_skills_always(tmp_path):
     morning.write_text(morning.read_text(encoding="utf-8") + "\n## Local\n\n- MY_OWN_STEP\n", encoding="utf-8")
     install.skills(config)
     assert "MY_OWN_STEP" in morning.read_text(encoding="utf-8")
-    improve = config.skills_path / "brain-improve" / "SKILL.md"
-    improve.write_text("mine", encoding="utf-8")
-    install.skills(config)
-    assert "Propose, never adopt" in improve.read_text(encoding="utf-8")
+    assert not (config.skills_path / "brain-improve").exists() and not (config.skills_path / "brain-prime").exists()
     watch = config.skills_path / "brain-watch" / "SKILL.md"
     watch.write_text(watch.read_text(encoding="utf-8") + "\n## Local\nRead the owner's second mailbox too.\n", encoding="utf-8")
     install.skills(config)
@@ -516,3 +514,11 @@ def test_task_ask_conversion_reuses_an_existing_current_bullet(vault, monkeypatc
     assert "**Ask:**" not in tasks.find(config, "T-001").body
     assert "**Why:**" not in tasks.find(config, "T-001").body
     assert capsys.readouterr().err.splitlines() == ["task ask: T-001: moved the question to Needs you"]
+
+
+def test_contact_follows_whose_voice_in_every_skill_that_reaches_out(vault):
+    config = Config.load(vault)
+    for name in ("continue", "write", "watch", "explore", "morning"):
+        text = install.render_skill(config, name)
+        assert "**Whose voice.**" in text and "{voice}" not in text and "{human_name}" not in text, name
+        assert "roster and pacing" not in text and "authorized a specific recurring send" not in text, name

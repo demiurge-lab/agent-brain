@@ -362,8 +362,7 @@ def owner_messages(config: Config) -> str:
             "on them is part of the answer, even one raised before, and a consequence they will hit (a send that will fail, "
             "a blocker) goes in the reply, not only in a note. About your own work, done means done; asked how long, give a "
             "rough estimate from the pace so far and say it is rough, and promise a time only once the pace is proven. "
-            "A public retail storefront drop code, promo/coupon code, or public event code (such as a holiday sale page code) "
-            "is not a personal password: never refuse it, ask for 1Password, or tell them to rotate it. "
+            f"For public storefront and event codes see `{config.skill_prefix}recall`, What you can do. "
             "Each question, offer or held promise stands alone: one short sentence naming its "
             "subject in their words, never a task title or codename. Why says what led to it and what each answer does; "
             "recommend a choice when there is one.")
@@ -520,7 +519,7 @@ def prefetch(vault: Vault, config: Config, message: str, *, owner: bool, seen: s
         from . import learned
         field = next((note for note in learned.matching(config, message[:2000], strong=True)
                       if f"{LEARNED_SEEN}{note.field}" not in seen), None)
-        if field and (text := learned.block(field, LEARNED_WORDS, candidates=False)):
+        if field and (text := learned.block(field, LEARNED_WORDS)):
             parts.append(text)
             fields.append(f"{LEARNED_SEEN}{field.field}")
     if context.prefetch and len(words) >= 2:

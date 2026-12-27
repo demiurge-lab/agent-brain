@@ -138,12 +138,13 @@ def evening(config: Config) -> str:
                     for task in tasks.past_due(registered + archived, today)],
         "staleAsks": [ask(item) for item in needs.stale(config, today)],
         "overflowAsks": [ask(item) for item in needs.overflow(config, today)],
-        "openAsks": [ask(item) for item in needs.items(vault, today) if item.kind == "ask"],
         "needsYouProblems": validate.owner_questions(vault) + validate.needs_hygiene(vault),
         "staleLoops": [loops.as_dict(item) for item in loops.stale(config, now)],
-        "answeredToday": [line.removeprefix("- ") for line in answered.read_text(encoding="utf-8").splitlines()
-                          if line.startswith(f"- {today.isoformat()} ")] if answered.is_file() else [],
     }
+    if config.edition == "enterprise":
+        signal["openAsks"] = [ask(item) for item in needs.items(vault, today) if item.kind == "ask"]
+        signal["answeredToday"] = ([line.removeprefix("- ") for line in answered.read_text(encoding="utf-8").splitlines()
+                                    if line.startswith(f"- {today.isoformat()} ")] if answered.is_file() else [])
     if config.edition != "enterprise" and (offers := matters.calendar_offers(config, vault, today)):
         signal["calendar"] = {"events": offers, "matters": matters.held(config, today)}
     if config.edition == "enterprise" and (found := matters.projects(config, vault, today)):

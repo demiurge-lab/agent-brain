@@ -186,8 +186,10 @@ def test_derive_timing(vault, when, timing, monkeypatch):
     loaded = Vault(vault)
     actual = responsibilities.derive(loaded.config, responsibilities.discover(loaded)[0])
     assert actual == {"chicken-alerts": schedule.Routine(**timing, responsibility="chicken-alerts", deliver="demiurge",
-        prompt="Your responsibility Chicken alerts: read memory/Responsibilities/chicken-alerts/RESPONSIBILITY.md and do what it says. "
-               "Its state between runs lives in memory/Responsibilities/chicken-alerts/records.")}
+        prompt="Your responsibility Chicken alerts: read memory/Responsibilities/chicken-alerts/RESPONSIBILITY.md and do it. "
+               "Its state between runs lives in memory/Responsibilities/chicken-alerts/records. "
+               "What your owner asked for decides; the method is how the work is done well, never a condition that "
+               "holds it back: when a step can't be done as written, deliver the best you can and say what is missing.")}
 
 
 def test_derive_names_fields_and_owner_timezone(vault, monkeypatch):

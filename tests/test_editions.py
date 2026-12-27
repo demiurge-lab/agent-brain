@@ -24,6 +24,7 @@ def test_enterprise_installs_the_work_without_the_owners_day_and_removes_what_it
     install.skills(personal)
     assert skill(personal, "morning") and "## Goals" in skill(personal, "write") and "## Goals" not in skill(personal, "recall")
     assert "<!--" not in skill(personal, "recall") and "Talking to your colleagues" not in skill(personal, "recall")
+    assert skill(personal, "improve") is None and skill(personal, "prime") is None
     config = enterprise(vault)
     install.skills(config)
     for gone in ("morning", "prime"):
@@ -72,7 +73,8 @@ def test_schedule_init_adds_the_editions_routines_and_never_touches_one_already_
     assert routines["watch"].cron == "0 9 * * 1-5"
     cli.main(["schedule", "init", "--vault", str(vault)])
     assert "already scheduled" in capsys.readouterr().out
-    assert {"morning", "people", "prime"} <= set(schedule.defaults(Config(repo=config.repo)))
+    personal = set(schedule.defaults(Config(repo=config.repo)))
+    assert {"morning", "people"} <= personal and not {"prime", "improve"} & personal
     assert not {"continue", "continue-daily"} & set(schedule.defaults(Config(repo=config.repo)))
 
 

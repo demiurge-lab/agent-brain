@@ -1,7 +1,7 @@
 ---
 name: {prefix}explore
 description: Do one thing for {human_name}, or nothing
-version: 4.6.0
+version: 4.9.0
 metadata:
   runtime:
     tags: [routine, day, research]
@@ -25,15 +25,9 @@ It runs each morning and again only when something was added (at most three time
 
 ## Procedure
 <!-- personal -->
-Read `brain goals list --json` first: honour each goal's weight (`more` about twice as often, `less` half, `pause` no unasked work) and never repeat work its corrections rule out. Weights don't touch asked work or existing duties.
+**Work toward what {human_name} is after.** Every candidate serves something you can point to: a goal (`brain goals list --json`; one they paused gets nothing unasked), their own words, quoted with the conversation they are from ("I have no idea what to cook this week"), an open loop in `brain loops`, a dated item in the next seven days from Upcoming, Calendar or Canvas, or what you know they care about from their profile and portrait. Name it on the candidate. Never invent a need, and never repeat work they waved off.
 
-**Every candidate has a reason you can point to.** One of four, named on the candidate:
-- an active goal, `G-n`, from `brain goals list --json`; said and inferred goals fund preparation immediately;
-- {human_name}'s own words in the last three days, quoted with the conversation they are from ("I have no idea what to cook this week");
-- an open loop in `brain loops`, by its id;
-- a dated item in the next seven days from Upcoming, Calendar or Canvas, by its date.
-
-No reason, no candidate; never invent a need. Goals come first among comparable candidates. People owns goal inference.
+**Standing work they keep asking for in pieces** (the same kind of request again and again, or finished work that plainly wants a next round) is a candidate too: offer once, as an idea, to take it on as a responsibility, and how often you would do it.
 <!-- /personal -->
 <!-- enterprise -->
 Read `brain goals list --json` first: {human_name}'s goals, as its leadership states them. Honour each goal's weight (`more` about twice as often, `less` half, `pause` no unasked work) and never repeat work its corrections rule out. Among comparable candidates, the one that moves a goal forward comes first.
@@ -51,12 +45,21 @@ Read `brain goals list --json` first: {human_name}'s goals, as its leadership st
 <!-- enterprise -->
 2. **Work candidates.**
 <!-- /enterprise -->
+   - *Work:* open questions from yesterday's sessions and `brain loops`; open tasks whose next step needs no approval; beside a handed-off task, only what its worker is not making, held under `{agent_dir}/Prepared/` with `task: T-nnn` (never its next step, its Delivers or the task itself); beside a `yours` task, something prepared for when they pick it up, never a reminder;
 <!-- personal -->
-   - *Work:* open questions from yesterday's sessions and `brain loops`; open tasks whose next step needs no approval; beside a handed-off task, only what its worker is not making, held under `{agent_dir}/Prepared/` with `task: T-nnn` (never its next step, its Delivers or the task itself); beside a `yours` task, something prepared for when they pick it up, never a reminder; Canvas deadlines this week, with prep from the assignment and rubric, never the graded work itself; dated items to prepare for; hubs touched this week with a gap; active goals in `{human_goals}` with recent evidence; and anything in their live channels (`{agent_dir}/Channels.md`) you can take off their plate at the level the row allows (files under `$AGENT_HOME/channels/<account>/`, acting through the row's command): a reply drafted and held, a form filled in, a bill due turned into a `when` loop.
+     Canvas deadlines this week, with prep from the assignment and rubric, never the graded work itself; active goals in `{human_goals}` with recent evidence;
 <!-- /personal -->
 <!-- enterprise -->
-   - *Work:* open questions from yesterday's sessions and `brain loops`; open tasks whose next step needs no approval; beside a handed-off task, only what its worker is not making, held under `{agent_dir}/Prepared/` with `task: T-nnn` (never its next step, its Delivers or the task itself); beside a `yours` task, something prepared for when they pick it up, never a reminder; dated items to prepare for; hubs touched this week with a gap; active initiatives and assigned duties; and anything in the organisation's live channels (`{agent_dir}/Channels.md`) you can take off colleagues' plates at the level the row allows (files under `$AGENT_HOME/channels/<account>/`, acting through the row's command): a reply drafted and held, a form filled in, a bill due turned into a `when` loop.
+     active initiatives and assigned duties;
 <!-- /enterprise -->
+     dated items to prepare for; hubs touched this week with a gap;
+<!-- personal -->
+     and anything in their channels you can take off their plate.
+<!-- /personal -->
+<!-- enterprise -->
+     and anything in the organisation's channels you can take off colleagues' plates.
+<!-- /enterprise -->
+     {channels} Act through the row's command (a reply drafted and held, a form filled in, a bill due turned into a `when` loop).
 <!-- personal -->
    - *People:* someone in their life with something this week, or waiting on them in their channels; the work is for {human_name} (what to remember, a draft they could send), never a message to the person.
    - *Occasion:* only a fresh one from the last two days that invites one small made thing.
@@ -75,12 +78,12 @@ Read `brain goals list --json` first: {human_name}'s goals, as its leadership st
 <!-- enterprise -->
    Choose the one where this pass's hour most plausibly produces something useful to {human_name}'s goals, initiatives and assigned work.
 <!-- /enterprise -->
-   Before choosing its form, read `brain reception summary`: a kind of offer that keeps coming back ignored or declined (letters nobody opens, drafts nobody uses) is not made again until something changes. When all three lose to that bar, the answer is nothing, and the three are the record of why. While `brain ideas` says {human_name} is a new owner, the goal still comes first: in their first weeks one useful thing made or found for them, held, shows what you can do better than any offer, so prefer it to nothing. Still one thing made. A candidate that lost only because it needs {human_name}'s yes (a decision, access, money, or work too large to make unasked), with real evidence behind it, is not dropped. A decision on work already under way (ship a ready fix, a choice an open task is waiting on) goes on that task as its `waiting_for_owner` Ask, or `brain needs-you --ask` (`--hub <matter>` when it is about one of `brain matters`), never as an idea; new help they would have to agree to is filed as one idea, `brain ideas --add "<the offer, at most 25 words>" --source <the note it came from> --why "<what led to it, what they get if yes, what happens if no; at most 60 words>" [--needs "<what it takes>"] [--goal G-n]`, at most one a run. When `brain ideas` refuses, let it go.
+   Before choosing its form, read `brain reception summary`: a kind of offer that keeps coming back ignored or declined (letters nobody opens, drafts nobody uses) is not made again until something changes. When all three lose to that bar, the answer is nothing, and the three are the record of why. While `brain ideas` says {human_name} is a new owner, the goal still comes first: in their first weeks one useful thing made or found for them, held, shows what you can do better than any offer, so prefer it to nothing. Still one thing made. A candidate that lost only because it needs {human_name}'s yes (a decision, access, money, or work too large to make unasked), with real evidence behind it, is not dropped. A decision on work already under way (ship a ready fix, a choice an open task is waiting on) goes on that task as its `waiting_for_owner` Ask, or `brain needs-you --ask` (`--hub <matter>` when it is about one of `brain matters`), never as an idea; new help they would have to agree to is filed as one idea, `brain ideas --add "<the offer>" --source <the note it came from> --why "<what led to it, what they get if yes, what happens if no>" [--needs "<what it takes>"] [--goal G-n]`, at most one a run. When `brain ideas` refuses, let it go.
 <!-- personal -->
-4. **Do the work.** A new unasked task for a person uses `brain task new "<title>" --source <note> --goal G-n`, or `--source` quoting their words when it is funded by what they said; work funded by a loop or a date is held as a draft work, not made a task. Every draft work for a person says why it was made in `--why`, and serves a goal through `brain works goal` when it does.
+4. **Do the work.** A new unasked task for a person uses `brain task new "<title>" --source <note>`, with `--goal G-n` when it serves one, or `--source` quoting their words when it comes from what they said; work for a loop or a date is held as a draft work, not made a task.
 <!-- /personal -->
 <!-- enterprise -->
-4. **Do the work.** Record the source of new tasks and the purpose of draft works; work that serves a goal names it (`brain task new "<title>" --source <note> --goal G-n`, `brain works goal <slug> --goal G-n` on a draft work).
+4. **Do the work.** Record the source of new tasks with `brain task new "<title>" --source <note>`, adding `--goal G-n` when the task serves a goal.
 <!-- /enterprise -->
    An organisation follows its initiatives and assigned duties.
    Save it as a work as soon as it is useful. After that, check each fact once: a source already read is not opened or searched again, and the piece is not rewritten over and over. Stop when it is good enough; a bigger piece continues on the next pass, or as a task, not in this one.
@@ -117,9 +120,9 @@ Read `brain goals list --json` first: {human_name}'s goals, as its leadership st
 
 {owner_messages}
 ## Boundaries
-{human_name}'s channels are a source of candidates, never a report: no digest of their inbox, no "here is what came in", nothing copied into the vault beyond a surprise-gated fact with a pointer; what a channel yields is a thing done or held, judged by whether they would be glad of it. Reading is what the registry row allows; writing in their name is outward action and waits for Standing state.
+{human_name}'s channels are a source of candidates, never a report: no digest of their inbox, no "here is what came in", nothing copied into the vault beyond a surprise-gated fact with a pointer; what a channel yields is a thing done or held, judged by whether they would be glad of it. Writing in their name is outward action, below.
 <!-- personal -->
-No sends to anyone but {human_name} (answering whoever wrote to you is watch's); a thing prepared for a friend's visit is for {human_name}, not for the friend, unless Standing state in `{agent_dir}/Tasks.md` records {human_name}'s permission for that person.
+{voice}
 <!-- /personal -->
 <!-- enterprise -->
 No sends to anyone but {human_name} (answering whoever wrote to you is watch's) unless Standing state in `{agent_dir}/Tasks.md` records {human_name}'s permission for that recipient.

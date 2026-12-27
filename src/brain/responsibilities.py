@@ -148,9 +148,11 @@ def derive(config: Config, entry: dict) -> dict[str, Routine]:
                     or ".." in PurePosixPath(script).parts or PurePosixPath(script) == PurePosixPath(".")):
                 raise ValueError(f"{where}.script: must be a path relative to the responsibility folder")
             script = repo_path(PurePosixPath(entry["hub"]).parent / script)
-        prompt = (f"Your responsibility {entry['title']}: read {repo_path(entry['hub'])} and do what it says. "
-                  f"Its state between runs lives in {repo_path(entry['records'])}."
-                  + (" How to do this work well, from what you have learned: "
+        prompt = (f"Your responsibility {entry['title']}: read {repo_path(entry['hub'])} and do it. "
+                  f"Its state between runs lives in {repo_path(entry['records'])}. "
+                  "What your owner asked for decides; the method is how the work is done well, never a condition that "
+                  "holds it back: when a step can't be done as written, deliver the best you can and say what is missing."
+                  + (" What they have said about this kind of work: "
                      + ", ".join(f"`brain learn show \"{name}\"`" for name in learned) + "; read them first." if learned else ""))
         if "prompt" in trigger:
             if not isinstance(trigger["prompt"], str):

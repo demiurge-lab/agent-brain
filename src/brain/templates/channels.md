@@ -1,0 +1,1 @@
+Use only live rows in `{agent_dir}/Channels.md` with `read` other than none. Follow each row's `reach` within its `read` limit. For changes, check only the newest items in the window. For synced inboxes (`$AGENT_HOME/channels/<account>/`), `brain channels mail --since <start>` lists all accounts together, people individually and notices one line per sender with a count.

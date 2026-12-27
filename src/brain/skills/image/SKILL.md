@@ -1,7 +1,7 @@
 ---
 name: {prefix}image
 description: Judge the portrait from evidence and reception
-version: 1.0.0
+version: 1.1.0
 metadata:
   runtime:
     tags: [memory, night, portrait]
@@ -27,9 +27,9 @@ Load `{prefix}portrait` with it; that skill holds the rules for every line, sket
 <!-- enterprise -->
    These include the organisation's sources' rows, including review corrections and plans.
 <!-- /enterprise -->
-3. **Promote and retire.** Read `brain reception summary` and the owner's corrections. Promote or retire guesses by the portrait rules.
+3. **Promote and retire.** Read `brain reception summary` and the owner's corrections. Apply Promote and retire in `{prefix}portrait`.
 <!-- personal -->
-   For a person, read `brain goals list --json`: each active goal has an After line with its `goal: G-n`, horizon and where to help, and ended goals leave After for History. Infer or end no goal here.
+   For a person, read `brain goals list --json`: give each active goal its After line as in `{prefix}portrait`. Move ended goals' lines to History. Infer or end no goal here.
 <!-- /personal -->
    Rewrite changed facets' sketches and the overview.
 4. **Weekly, the first run after Sunday.** Check the last weekly image entry in the Sleep Log first. Re-rank every facet's sections from the week's evidence and reception, set facet ranks by what is central now, retire stale guesses to History, fold into the line it supports any line that says nothing about who they are, fold a facet with no new evidence for a year into a neighbour keeping its lines and ids, and keep the caps. Rewrite the overview. Record which top three After lines got neither an explore run nor an offer this week and the week's hit rate, using `brain portrait coverage` and `brain reception summary`.
