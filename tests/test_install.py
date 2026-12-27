@@ -131,8 +131,16 @@ def test_the_owner_is_never_asked_to_report_on_their_own_work_or_be_your_eyes(va
     evening, write, worker, image = (install.render_skill(config, name) for name in ("evening", "write", "continue", "image"))
     assert "Still on your plate" not in evening and "never ask them about it" in evening
     assert "Never ask whether they did their own work" in write
-    assert "never for a screenshot" in write and "never for a screenshot" in worker
+    assert "never a screenshot" in write and "never for a screenshot" in worker
     assert "needs-you --confirm" not in image
+
+
+def test_missing_access_is_pushed_every_time_for_a_person_only(vault, tmp_path):
+    config = Config.load(vault)
+    worker = install.render_skill(config, "continue")
+    assert "Never settle for less access" in worker and "A no stands" not in worker
+    assert "told every time it holds work back" in worker
+    assert "never need to ask it again" in install.render_skill(config, "write")
 
 
 def test_install_scripts_copies_executable_package_resources(tmp_path, monkeypatch, capsys):
