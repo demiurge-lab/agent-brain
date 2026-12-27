@@ -126,6 +126,15 @@ def test_a_worker_has_full_access_done_as_errands_says(vault):
     assert "Never ask permission for it." in write and "Standing state" not in write.split("## Writing")[0]
 
 
+def test_the_owner_is_never_asked_to_report_on_their_own_work_or_be_your_eyes(vault):
+    config = Config.load(vault)
+    evening, write, worker, image = (install.render_skill(config, name) for name in ("evening", "write", "continue", "image"))
+    assert "Still on your plate" not in evening and "never ask them about it" in evening
+    assert "Never ask whether they did their own work" in write
+    assert "never for a screenshot" in write and "never for a screenshot" in worker
+    assert "needs-you --confirm" not in image
+
+
 def test_install_scripts_copies_executable_package_resources(tmp_path, monkeypatch, capsys):
     home = tmp_path / "agent-home"
     monkeypatch.setenv("AGENT_HOME", str(home))
