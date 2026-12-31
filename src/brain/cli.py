@@ -633,6 +633,10 @@ def cmd_loops(args):
             item = loops.release(config, args.release)
             print(f"released: {item.id} · {item.text}")
             return
+        if args.recheck is not None:
+            item = loops.recheck(config, args.recheck, now)
+            print(f"kept; judged again in {loops.CHECK_DAYS} days: {item.id} · {item.text}")
+            return
     except ValueError as error:
         raise SystemExit(f"brain loops: {error}")
     due = loops.stale(config, now) if args.stale else loops.due(config, now)
@@ -2352,10 +2356,12 @@ def main(argv=None):
     mode.add_argument("--close", metavar="ID_OR_TEXT")
     mode.add_argument("--claim", metavar="ID_OR_TEXT", help="take a loop before acting on it, so no other run acts on it too")
     mode.add_argument("--release", metavar="ID_OR_TEXT", help="give back a claimed loop when acting on it failed")
+    mode.add_argument("--recheck", metavar="ID_OR_TEXT",
+                      help=f"keep a when loop waiting on its condition, which can still happen: judged again in {loops.CHECK_DAYS} days")
     s.add_argument("--due", nargs="?", const=True, metavar="DATE", help="only due loops, or a due date with --add")
     s.add_argument("--closed", action="store_true", help="with --json: include recently closed loops")
     s.add_argument("--quiet", action="store_true", help="print nothing; exit 1 when nothing is due, 0 otherwise")
-    s.add_argument("--stale", action="store_true", help=f"only loops due {loops.STALE_DAYS} days or more ago, for the evening")
+    s.add_argument("--stale", action="store_true", help=f"for the evening: loops due {loops.STALE_DAYS} days or more ago, and conditions waiting {loops.CHECK_DAYS} days")
     s.add_argument("--kind", choices=loops.KINDS); s.add_argument("--source", metavar="NOTE")
     s.add_argument("--with", dest="with_", metavar="WHO"); s.add_argument("--outcome", choices=loops.OUTCOMES)
     s.add_argument("--task", metavar="T-nnn", help="with --add --kind waiting: the task the answer is for; closing the loop done resumes it")
