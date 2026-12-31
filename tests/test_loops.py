@@ -550,16 +550,40 @@ def test_when_needs_a_date_or_a_condition(config, kwargs, message):
         loops.add(config, AT, kwargs.get("kind", "when"), "Book the table", "Trip", condition=kwargs.get("condition", ""))
 
 
-def test_a_when_loop_waits_for_its_date_and_a_condition_never_goes_stale(config):
+def test_a_when_loop_waits_for_its_date_and_a_condition_is_never_due_by_the_clock(config):
     loops.add(config, AT, "when", "Remind Rohan about the lease", "Trip", due="2026-11-01 09:00")
     loops.add(config, AT, "when", "Share the guide with Juno", "Trip", condition="Juno is introduced")
     dated, condition = loops.open_loops(config)
     assert (dated.wake, condition.wake, condition.if_) == ("2026-11-01 09:00", "", "Juno is introduced")
     assert loops.due(config, datetime(2026, 11, 1, 8, 59)) == []
     assert [item.id for item in loops.due(config, datetime(2026, 11, 1, 9, 0))] == [dated.id]
-    assert [item.id for item in loops.stale(config, datetime(2026, 12, 30))] == [dated.id]
+    assert [item.id for item in loops.due(config, datetime(2026, 12, 30))] == [dated.id]
     loops.add(config, AT, "when", "Ask about the lease", "Trip", due="2026-11-02")
     assert loops.open_loops(config)[-1].wake == "2026-11-02 09:00"
+
+
+def test_a_condition_comes_up_for_the_evening_after_two_weeks_and_again_two_weeks_after_it_is_kept(config):
+    loops.add(config, AT, "when", "Share the guide with Juno", "Trip", condition="Juno is introduced")
+    [item] = loops.open_loops(config)
+    assert loops.stale(config, AT + timedelta(days=13)) == []
+    assert [i.id for i in loops.stale(config, AT + timedelta(days=15))] == [item.id]
+    loops.recheck(config, item.id, AT + timedelta(days=15))
+    assert loops.stale(config, AT + timedelta(days=28)) == []
+    assert [i.id for i in loops.stale(config, AT + timedelta(days=30))] == [item.id]
+    assert loops.open_loops(config)[0].checked == "2026-11-12 12:00"
+
+
+def test_cli_recheck_keeps_a_condition(config, capsys):
+    loops.add(config, AT, "when", "Share the guide with Juno", "Trip", condition="Juno is introduced")
+    cli.main(["loops", "--recheck", "Share the guide", "--vault", str(config.vault_path)])
+    assert "judged again in 14 days" in capsys.readouterr().out
+    assert loops.open_loops(config)[0].checked
+
+
+def test_only_a_condition_waiting_on_nothing_but_itself_is_kept_by_recheck(config):
+    loops.add(config, AT, "when", "Remind Rohan about the lease", "Trip", due="2026-11-01 09:00", condition="the landlord replies")
+    with pytest.raises(ValueError, match="acts on its date"):
+        loops.recheck(config, loops.open_loops(config)[0].id, AT)
 
 
 def test_every_session_sees_what_is_held(config):

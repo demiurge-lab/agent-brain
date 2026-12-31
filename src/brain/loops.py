@@ -17,6 +17,7 @@ OUTCOMES = ("done", "dropped")
 STALE_HOURS = 4
 WAITING_HOURS = 24
 STALE_DAYS = 2      # past due this long, watch has had its chances: the evening decides the loop
+CHECK_DAYS = 14
 CLAIM_MINUTES = 30
 TEMPLATE = """---
 kind: orientation
@@ -50,6 +51,7 @@ class Item:
     if_: str = ""       # a `when` loop's condition: what has to happen before it acts
     hub: str = ""       # the matter it belongs to, as a note path; its source is often another note
     claimed: str = ""
+    checked: str = ""
     id: str = field(init=False)
 
     def __post_init__(self) -> None:
@@ -163,7 +165,7 @@ def read(block: items.Block) -> Item | None:
             current.if_ = value
         elif name == "hub":
             current.hub = value
-        elif name in ("due", "ready", "wake", "claimed"):
+        elif name in ("due", "ready", "wake", "claimed", "checked"):
             try:
                 _time(value)
             except ValueError:
@@ -187,7 +189,8 @@ def parse_section(body: str, title: str = "Open") -> list[Item]:
 def render(item: Item) -> str:
     bullet = f"- {item.since} · {item.kind} · {item.text} · [[{item.source}]]"
     for label, value in (("with", item.with_), ("due", item.due), ("if", item.if_), ("wake", item.wake),
-                         ("ready", item.ready), ("task", item.task), ("hub", item.hub), ("claimed", item.claimed)):
+                         ("ready", item.ready), ("task", item.task), ("hub", item.hub), ("claimed", item.claimed),
+                         ("checked", item.checked)):
         if value:
             bullet += f"\n  - {label}: {value}"
     if item.closed:
@@ -198,7 +201,7 @@ def render(item: Item) -> str:
 def as_dict(item: Item) -> dict:
     out = {"id": item.id, "kind": item.kind, "text": item.text, "with": item.with_, "due": item.due,
            "since": item.since, "source": item.source, "ready": item.ready, "task": item.task,
-           "wake": item.wake, "if": item.if_, "hub": item.hub, "claimed": item.claimed,
+           "wake": item.wake, "if": item.if_, "hub": item.hub, "claimed": item.claimed, "checked": item.checked,
            # who it waits on: a wait's counterpart; a promise, a debt or a when waits on the intellect itself
            "on": item.with_ if item.kind == "waiting" else ""}
     if item.closed:
@@ -264,7 +267,7 @@ def _insert(body: str, title: str, text: str) -> str:
 def add(config: Config, at: datetime, kind: str, text: str, source: str, with_: str = "", due: str = "",
         task: str = "", condition: str = "", hub: str = "") -> bool:
     """Open a loop. A `when` loop is what to do once a date comes (`due`) or something happens (`condition`): it needs
-    one of them, never goes stale on its own, and is loaded into every session so a message that meets it is seen."""
+    one of them, and is loaded into every session so a message that meets it is seen."""
     with vault_lock(config):
         return _add(config, at, kind, text, source, with_, due, task=task, condition=condition, hub=hub) is not None
 
@@ -338,6 +341,16 @@ def claim(config: Config, which: str, at: datetime) -> Item:
         if item.claimed and now - config.local(_time(item.claimed)) < timedelta(minutes=CLAIM_MINUTES):
             raise ValueError(f"another run took this loop at {item.claimed}; leave it to that run")
         item.claimed = now.strftime("%Y-%m-%d %H:%M")
+        _rewrite(config, item)
+        return item
+
+
+def recheck(config: Config, which: str, at: datetime) -> Item:
+    with vault_lock(config):
+        item = _pick(config, which)
+        if item.kind != "when" or not item.if_ or _deadline(config, item) is not None:
+            raise ValueError("--recheck is for a when loop waiting only on its condition; a dated loop acts on its date")
+        item.checked = config.local(at).strftime("%Y-%m-%d %H:%M")
         _rewrite(config, item)
         return item
 
@@ -459,10 +472,13 @@ def due(config: Config, now: datetime) -> list[Item]:
             if item.ready or ((deadline := _deadline(config, item)) is not None and now >= deadline)]
 
 
-def stale(config: Config, now: datetime, days: int = STALE_DAYS) -> list[Item]:
-    """Open loops due `days` or more ago that nothing has moved, oldest first: watch has done what it can, so the evening
-    closes, converts or drops each. A ready loop is watch's to relay and is never stale."""
+def _next_judgment(config: Config, item: Item) -> datetime:
+    if (deadline := _deadline(config, item)) is not None:
+        return deadline + timedelta(days=STALE_DAYS)
+    return config.local(_time(item.checked or item.since)).astimezone(timezone.utc) + timedelta(days=CHECK_DAYS)
+
+
+def stale(config: Config, now: datetime) -> list[Item]:
     now = config.local(now).astimezone(timezone.utc)
-    old = [item for item in open_loops(config) if not item.ready
-           and (deadline := _deadline(config, item)) is not None and now - deadline >= timedelta(days=days)]
-    return sorted(old, key=lambda item: _deadline(config, item))
+    return sorted((item for item in open_loops(config) if not item.ready and now >= _next_judgment(config, item)),
+                  key=lambda item: _next_judgment(config, item))
